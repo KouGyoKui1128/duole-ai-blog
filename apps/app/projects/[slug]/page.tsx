@@ -6,13 +6,17 @@ import { Cover } from "@/components/blog/cover"
 import { Footer } from "@/components/layout/footer"
 import { Header } from "@/components/layout/header"
 import { ArrowIcon } from "@/components/site/arrow-icon"
-import { getProject, getProjects } from "@/lib/content"
+import { getAllProjects, getProject, getProjects, staticSlugs } from "@/lib/content"
 import { projectCoverKind } from "@/lib/cover-art"
 
 const MAX_PROJECTS = 50
 
 interface Props {
   params: Promise<{ slug: string }>
+}
+
+export function generateStaticParams() {
+  return staticSlugs(getAllProjects)
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

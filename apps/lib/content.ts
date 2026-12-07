@@ -1,7 +1,11 @@
 import type { ArticleLanguage } from "@/lib/article-language"
-import { fetchPublic } from "@/lib/public-api"
+import { STATIC_EXPORT } from "@/lib/build-mode"
+import { fetchPublicJson } from "@/lib/public-api"
 
 const MAX_PAGE_SIZE = 50
+
+/** Stands in for a route's pages while it has none; see staticSlugs. Must match build-static.mjs. */
+export const NO_PAGES_SLUG = "__no-pages__"
 
 export interface Tag {
   id?: number
@@ -94,10 +98,8 @@ interface Paginated<T> {
 }
 
 async function getData<T>(path: string): Promise<T> {
-  const res = await fetchPublic(path)
-  if (!res.ok) throw new Error(`failed to fetch ${path}`)
-  const json = await res.json()
-  return json.data as T
+  const json = (await fetchPublicJson(path)) as { data: T }
+  return json.data
 }
 
 export async function getLatestArticles(limit: number): Promise<Article[]> {
@@ -119,10 +121,12 @@ export async function getAllArticles(language: ArticleLanguage): Promise<Article
 }
 
 export async function getArticle(slug: string): Promise<Article | null> {
+  if (slug === NO_PAGES_SLUG) return null
   return getData<Article | null>(`/articles/${encodeURIComponent(slug)}`)
 }
 
 export async function getRelatedArticles(slug: string): Promise<Article[]> {
+  if (slug === NO_PAGES_SLUG) return []
   return getData<Article[]>(`/articles/${encodeURIComponent(slug)}/related?limit=2`)
 }
 
@@ -132,6 +136,7 @@ export async function getSeriesList(): Promise<SeriesSummary[]> {
 }
 
 export async function getSeries(slug: string): Promise<SeriesDetail | null> {
+  if (slug === NO_PAGES_SLUG) return null
   return getData<SeriesDetail | null>(`/series/${encodeURIComponent(slug)}`)
 }
 
@@ -143,10 +148,32 @@ export async function getProjects(page = 1, pageSize = 10): Promise<Paginated<Pr
   return getData<Paginated<Project>>(`/projects?page=${page}&page_size=${pageSize}`)
 }
 
+/** Every published project, for building one page per project. */
+export async function getAllProjects(): Promise<Project[]> {
+  const first = await getProjects(1, MAX_PAGE_SIZE)
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(first.total_pages - 1, 0) }, (_, index) => getProjects(index + 2, MAX_PAGE_SIZE))
+  )
+  return [first, ...rest].flatMap((page) => page.items)
+}
+
 export async function getProject(slug: string): Promise<Project | null> {
+  if (slug === NO_PAGES_SLUG) return null
   return getData<Project | null>(`/projects/${encodeURIComponent(slug)}`)
 }
 
 export async function getResume(): Promise<Resume | null> {
   return getData<Resume | null>("/resume")
+}
+
+/**
+ * Slugs to build ahead of time. Only the static export needs them: the server
+ * build renders every page on request, so its builds never wait on the backend.
+ */
+export async function staticSlugs(load: () => Promise<{ slug: string }[]>): Promise<{ slug: string }[]> {
+  if (!STATIC_EXPORT) return []
+  const slugs = (await load()).map(({ slug }) => ({ slug }))
+  // The static export refuses a dynamic route with no pages. Build one "not found"
+  // page instead; build-static.mjs deletes it afterwards.
+  return slugs.length > 0 ? slugs : [{ slug: NO_PAGES_SLUG }]
 }

@@ -218,7 +218,7 @@ export function CommandPalette() {
             </div>
           ))}
           {searching ? <p className="nohit">正在搜索…</p> : null}
-          {finished.failed ? <p className="nohit">搜索暂时不可用，后端可能正在唤醒，请稍后再试。</p> : null}
+          {finished.failed ? <p className="nohit">搜索暂时不可用，请检查网络后再试。</p> : null}
           {keyword && !searching && !finished.failed && finished.articles.length + finished.projects.length === 0 ? (
             <p className="nohit">没有找到“{keyword}”的文章或项目。</p>
           ) : null}

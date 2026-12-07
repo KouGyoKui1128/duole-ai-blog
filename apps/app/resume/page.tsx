@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/footer"
 import { Header } from "@/components/layout/header"
 import { CopyEmailButton } from "@/components/site/copy-button"
 import { getResume } from "@/lib/content"
+import { renderAtRequestTime } from "@/lib/public-api"
 
 export const metadata: Metadata = { title: "简历" }
 
@@ -13,6 +14,7 @@ function externalHref(address: string): string {
 }
 
 export default async function ResumePage() {
+  await renderAtRequestTime()
   const resume = await getResume()
 
   return (

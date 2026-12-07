@@ -5,10 +5,14 @@ import { notFound } from "next/navigation"
 import { Footer } from "@/components/layout/footer"
 import { Header } from "@/components/layout/header"
 import { articlePath, SECTION_COPY } from "@/lib/article-language"
-import { getSeries } from "@/lib/content"
+import { getSeries, getSeriesList, staticSlugs } from "@/lib/content"
 
 interface Props {
   params: Promise<{ slug: string }>
+}
+
+export function generateStaticParams() {
+  return staticSlugs(getSeriesList)
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

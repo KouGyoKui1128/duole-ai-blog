@@ -9,12 +9,14 @@ import { ArrowIcon } from "@/components/site/arrow-icon"
 import { CopyEmailButton } from "@/components/site/copy-button"
 import { getLatestArticles, getProjects, getResume } from "@/lib/content"
 import { articleCoverKind } from "@/lib/cover-art"
+import { renderAtRequestTime } from "@/lib/public-api"
 
 const HOME_ARTICLE_COUNT = 5
 const HOME_PROJECT_COUNT = 2
 const HOME_STACK_LIMIT = 4
 
 export default async function HomePage() {
+  await renderAtRequestTime()
   const [articles, projectPage, resume] = await Promise.all([
     getLatestArticles(HOME_ARTICLE_COUNT),
     getProjects(1, HOME_PROJECT_COUNT),

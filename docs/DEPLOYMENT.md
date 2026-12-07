@@ -55,6 +55,28 @@ Neon 项目已经建好，区域是新加坡，配置在根目录的 `neon.ts`�
 
 向 `main` 推送后，Vercel 和 Render 会自动重新部署。数据库表在后端启动时自动创建。给已有的表加字段要写进 `backend/app/migrations.py`，后端启动时自动执行。
 
+## 静态站（给国内读者）
+
+`vercel.app` 在大陆被封，所以公开页面另外生成一份静态站，放到 CDN 上。后台仍然部署在 Vercel，数据库和后端都不变。
+
+```powershell
+cd apps
+$env:SERVER_API_BASE = "https://duole-ai-blog-api.onrender.com/api/v1"
+npm run build:static
+```
+
+结果在 `apps/out/`，把整个目录上传到 CDN 就行。构建过程：
+
+1. 先唤醒 Render 后端，最多等 3 分钟。
+2. 用 `STATIC_EXPORT=1` 运行 `next build`：每个公开页面生成一个 `index.html`，同时生成搜索用的 `search-index.json`。
+3. 把页面用到的 Vercel Blob 图片下载到 `out/media/`，页面里的图片地址已在构建时改成 `/media/...`。数据库里的地址不变。
+
+和 Vercel 版本的区别：
+
+- 静态构建只接受 `.tsx` / `.ts` 页面，后台的页面和接口命名为 `page.admin.tsx` / `route.admin.ts`，所以会被排除。新增后台页面时也要这样命名。
+- 博客列表、项目列表的筛选和分页，以及搜索，都在浏览器里完成，不访问后端。
+- 内容改动后要重新构建、重新上传，静态站才会更新。
+
 ## 导出数据
 
 迁移和备份都用 `scripts/export-production.ps1`。它只读取数据，不修改线上库，也不启动后端。建议每录入一批内容后导出一次，迁移前再导出一次。

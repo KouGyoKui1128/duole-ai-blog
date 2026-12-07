@@ -1,17 +1,17 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 
-import { ProjectCard } from "@/components/blog/project-card"
+import { ProjectListFromUrl, ProjectListView } from "@/components/blog/project-list-view"
 import { Footer } from "@/components/layout/footer"
 import { Header } from "@/components/layout/header"
-import { Pagination } from "@/components/ui/pagination"
-import { getProjects } from "@/lib/content"
+import { getAllProjects } from "@/lib/content"
+import { renderAtRequestTime } from "@/lib/public-api"
 
 export const metadata: Metadata = { title: "项目" }
 
-export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const params = await searchParams
-  const page = Math.max(1, Number.parseInt(params.page || "1", 10) || 1)
-  const { items: projects, total_pages: totalPages } = await getProjects(page)
+export default async function ProjectsPage() {
+  await renderAtRequestTime()
+  const projects = await getAllProjects()
 
   return (
     <>
@@ -23,22 +23,10 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             <p>我做过的 AI 应用与开源作品</p>
           </header>
 
-          {projects.length === 0 ? (
-            <div className="empty">
-              <h2 className="serif">还没有项目</h2>
-              <p>做好之后会放在这里。</p>
-            </div>
-          ) : (
-            <div className="works">
-              {projects.map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
-            </div>
-          )}
-
-          <div className="list-end">
-            <Pagination page={page} totalPages={totalPages} createHref={(nextPage) => `/projects?page=${nextPage}`} />
-          </div>
+          {/* The built HTML holds the first page; the browser then applies ?page=. */}
+          <Suspense fallback={<ProjectListView projects={projects} page={1} />}>
+            <ProjectListFromUrl projects={projects} />
+          </Suspense>
         </div>
       </main>
       <Footer />
