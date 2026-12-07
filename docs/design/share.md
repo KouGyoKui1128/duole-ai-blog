@@ -1,0 +1,349 @@
+# 好文共享：设计
+
+在博客里加一个只有作者（和作者给了密码的朋友）能看的阅读区"好文共享"：每 3 天自动收录一批 AI 技术好文，英文文章附中文全文翻译，中英同页切换。同时把公开博客的静态站搬到 Cloudflare Pages 上，解决 `vercel.app` 在大陆被封的问题。
+
+- 状态：设计已确认（2026-12-07），尚未实现
+- 读者：实现这个项目的人或 agent
+- 内容从哪里来（抓取、筛选、全文、翻译、X）见 ai-daily 仓库 `docs/design.md` §15。本文件管"内容到了之后怎么上站、怎么锁住"，以及这一期顺带做的部署和图片改造
+- 术语见仓库根目录 `GLOSSARY.md`（好文共享、好文）
+
+## 1. 目标与非目标
+
+**目标**
+
+- 导航栏多一项"好文共享"（`/share/`）。点进去先看到密码页，页面上写明版权提示；输入作者设置的密码后才能阅读，登录状态记住 30 天
+- 锁是**真的锁**：没有密码，任何途径（直接访问页面、页面数据文件、搜索索引、GitHub 仓库、Actions 日志、Vercel 版站点）都拿不到好文的全文
+- 每 3 天自动更新一批，约 30 篇。站上保留最近 6 个月
+- 英文好文中英同页切换，默认中文；中文好文只显示中文
+- 公开博客整体部署到 Cloudflare Pages，主域名国内外都能打开；部署全部自动化，不再手动上传 `out/`
+- 后台图片从 Vercel Blob 迁到 Cloudflare R2，回国后在大陆也能上传
+- 以上第一期的内容在 **2027 年 3 月底前**完成（作者 2027 年 4–5 月回国，长期在国内）
+
+**非目标（这次不做）**
+
+- 好文的评论、点赞、收藏
+- 多个账号或按人分配权限。只有一个共享密码
+- 好文进公开搜索、sitemap 或被搜索引擎收录
+- 后台整体迁到 Cloudflare（只作为预案，见 §9）
+- 公众号来源（ai-daily 那边第二版再加）
+
+## 2. 整体架构
+
+```
+【ai-daily（私有仓库）· GitHub Actions】
+  每天：抓取 → 去重 → 打分 ─┬→ 飞书日报（不变）
+                            └→ 网站候选池
+  每 3 天：取前 30 篇 → 全文 / 翻译 → 写 site/share/**.md → 提交到 ai-daily
+          → repository_dispatch 通知 duole-ai-blog 部署
+
+【作者的电脑 · 每天】X 爬虫 → 候选 JSON 推到 ai-daily（详见 ai-daily §15）
+
+【duole-ai-blog（公开仓库）· GitHub Actions：deploy-static】
+  触发：推送到 main / 手动 / 每天凌晨 / ai-daily 的通知
+  → 用只读 token 拉取 ai-daily 的 site/share/ → 复制到 apps/content/share/（不进 git）
+  → build:static → wrangler pages deploy
+
+【Cloudflare】
+  <域名>.vip          → Pages：公开博客 + /share/（Pages Functions 中间件密码锁）
+  img.<域名>.vip      → R2：所有图片（后台上传、博客文章）
+  admin.<域名>.vip    → Vercel：后台（仅 DNS，不走 CF 代理）
+```
+
+**好文的全文只存在于两个地方：私有的 ai-daily 仓库，和 Cloudflare Pages 上受密码保护的 `/share/`。** duole-ai-blog 是公开仓库（求职作品集），好文内容永远不提交进来。
+
+## 3. 域名与部署
+
+### 3.1 域名
+
+| 项目 | 决定 |
+|---|---|
+| 注册商 | 腾讯云，后缀 `.vip`。必须先完成实名认证（通过前域名是 serverHold，无法解析，一般 1–3 天） |
+| DNS | 托管到 Cloudflare 免费版：在 CF 添加站点，拿到两个 NS 地址，到腾讯云把 DNS 服务器改成它们。改之前在腾讯云关掉 DNSSEC |
+| 备案 | 不备案。网站不在大陆服务器上，接受国内访问偏慢 |
+
+DNS 记录：
+
+| 主机名 | 指向 | 代理 |
+|---|---|---|
+| `<域名>.vip`（根域名） | CF Pages 项目（在 Pages 的 Custom domains 里添加，CF 自动建记录） | 由 Pages 管理 |
+| `www.<域名>.vip` | 重定向到根域名（CF 重定向规则） | 代理 |
+| `img.<域名>.vip` | R2 bucket 的自定义域名（在 R2 设置里添加） | 由 R2 管理 |
+| `admin.<域名>.vip` | Vercel 项目（按 Vercel 的 Domains 页面给出的记录添加）。Vercel 文档里可能有面向中国大陆的专用 CNAME，实现时核实 | **仅 DNS（灰色云朵）** |
+
+根域名必须在 Cloudflare 上托管 DNS 才能绑定 Pages，所以 NS 一定要迁，不能把 DNS 留在腾讯云（DNSPod）。
+
+### 3.2 Cloudflare Pages 项目
+
+- 项目类型用 **Direct Upload**（由 GitHub Actions 里的 `wrangler pages deploy` 上传），不用 Pages 自带的 Git 集成。原因：构建要唤醒 Render 后端、要拉取私有仓库的好文，这些在 Actions 里做最简单；Pages 的 Git 集成构建也有 20 分钟上限
+- 生产分支名 `main`。只有 `main` 的部署会上主域名
+- Pages Functions 只有 `/share/*` 一组（§5），其余页面全是静态文件，不消耗 Functions 次数
+
+### 3.3 部署工作流 `.github/workflows/deploy-static.yml`
+
+**触发**
+
+| 触发 | 用途 |
+|---|---|
+| `push` 到 `main` | 代码改动上线 |
+| `workflow_dispatch` | 手动重新部署 |
+| `schedule`：每天 `cron: "23 19 * * *"`（UTC 19:23 = 北京 03:23） | 把作者在后台发布或修改的文章带上（后台改的是数据库，不会触发推送） |
+| `repository_dispatch`，类型 `share-updated` | ai-daily 每批好文提交后立即部署 |
+
+`concurrency: { group: deploy-static, cancel-in-progress: false }`，防止两次部署重叠。
+
+**步骤**
+
+1. checkout 本仓库
+2. checkout `KouGyoKui1128/ai-daily` 到临时目录，只取 `site/share/`（sparse checkout），用 secret `SHARE_CONTENT_TOKEN`
+3. 复制到 `apps/content/share/`。`apps/content/share/` 写进 `.gitignore`，确保它永远不会被提交
+4. `npm ci`，然后 `npm run build:static`（`SERVER_API_BASE` 用 secret）
+5. `npx wrangler pages deploy out --project-name <项目名> --branch main`，在 `apps/` 目录下运行，这样 `apps/functions/` 会被一起部署。需要 secret `CLOUDFLARE_API_TOKEN`（只给 Pages 编辑权限）和 `CLOUDFLARE_ACCOUNT_ID`
+6. `if: failure()`：往飞书群发红色告警卡片（复用 ai-daily 那个群的 Webhook，secret 同名），附 Actions 运行链接
+
+**公开仓库的 Actions 日志也是公开的**，所以：
+
+- 构建步骤不打印任何好文的标题或正文
+- 好文的 URL 用不透明的 ID（§4.1），`next build` 打印的路由列表里只会出现 `/share/3fa9c0e1d2/` 这样的路径，看不出内容
+- 不上传 `out/` 或 `apps/content/` 作为 Actions artifact
+
+**这个仓库的 Secrets**
+
+| 名称 | 内容 |
+|---|---|
+| `SHARE_CONTENT_TOKEN` | fine-grained token，只对 `ai-daily` 有 Contents: Read-only 权限 |
+| `SERVER_API_BASE` | `https://duole-ai-blog-api.onrender.com/api/v1` |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API token，权限只有 Account → Cloudflare Pages → Edit |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 账号 ID |
+| `FEISHU_WEBHOOK_URL` / `FEISHU_WEBHOOK_SECRET` | 部署失败告警，与 ai-daily 相同 |
+
+### 3.4 Vercel 版
+
+- 继续承载后台，域名改为 `admin.<域名>.vip`。`*.vercel.app` 不再对外使用
+- 好文的路由**在 Vercel 版里不存在**（§4.1 的扩展名机制），访问 `/share/` 返回 404
+- 好文内容不在本仓库里，Vercel 构建时本来也拿不到。所以不需要为好文配置 Vercel 的"忽略构建"规则
+
+## 4. `/share/` 页面
+
+### 4.1 路由只在静态构建里存在
+
+沿用现在 `page.admin.tsx` 的做法，反过来再加一种扩展名：
+
+- 好文的页面和路由文件命名为 `page.static.tsx` / `route.static.ts`
+- `next.config.ts`：静态构建的 `pageExtensions` 改为 `["static.tsx", "static.ts", "tsx", "ts"]`；服务器构建（Vercel）**不**接受 `static.*`
+- 实现时要验证：服务器构建下 `/share/` 是 404，构建产物里没有任何好文相关的页面
+
+| 路径 | 内容 |
+|---|---|
+| `/share/` | 列表页 |
+| `/share/<id>/` | 好文页。`<id>` 是规范化原文 URL 的 SHA-1 前 10 位十六进制，由 ai-daily 生成（见 §6） |
+| `/share/search-index.json` | 好文的私有搜索索引 |
+| `/share-login/` | 密码页（公开，**不含任何好文内容**），由中间件在未登录时返回（§5） |
+
+好文数据由 `lib/share.ts` 在构建时读 `apps/content/share/**.md`。目录不存在或为空时，列表页显示"暂无好文"，构建照常通过（本地开发和 fork 仓库都没有好文内容）。
+
+### 4.2 列表页
+
+- 按批次分组，最新批次在最上面，组标题是批次日期（如"12 月 7 日 · 30 篇"）
+- 每条：中文标题（英文好文另起一行小字显示原标题）、来源、作者、标签、一句话中文摘要、是否有全文的标记（全文 / 仅摘要 / 论文摘要）
+- 筛选（在浏览器里完成）：来源类型（论文 / 实验室博客 / Hacker News / X / 中文社区）和标签
+- 搜索框：读取 `/share/search-index.json`，在浏览器里搜索标题、摘要和正文。**和全站 Ctrl K 搜索是两套**：全站搜索的 `search-index.json` 里永远不包含好文
+
+### 4.3 好文页
+
+沿用博客文章页的居中阅读栏布局和 Markdown 渲染。
+
+- 顶部：标题、原文链接（醒目）、作者、来源、原文发布时间、收录批次、标签
+- 有英文原文时，显示"中文 / English"切换按钮，默认中文。两种语言都直接写在同一个 HTML 里，切换只是显示和隐藏，不发请求。选择记在 `localStorage` 里
+- 论文类（`kind: abstract`）：只有标题和摘要的中英文，加上 arXiv 摘要页、HTML 版、PDF 的链接
+- 降级类（`kind: summary_only`）：只有中文摘要和原文链接，说明"正文没能自动抓取，请阅读原文"
+- 翻译失败（`translation_failed: true`）：只显示英文，顶部提示"翻译失败，仅显示原文"
+- 底部固定显示版权提示（§5.4 同一段文字）
+- 正文里的图片直接引用原站地址，加 `loading="lazy"` 和 `referrerpolicy="no-referrer"`，加载失败时隐藏
+- **不启用 `rehype-raw`**：好文的 Markdown 来自外部网页，原样的 HTML 一律不渲染
+
+### 4.4 导航栏
+
+- `components/layout/header.tsx` 的链接里加一项 `{ href: "/share", label: "好文共享" }`，放在"简历"之后
+- 这一项的 `<Link>` 设置 `prefetch={false}`。否则 Next.js 会在后台预取 `/share/` 的数据文件，未登录时只会拿到密码页，白白多一次 Functions 调用
+- Vercel 版也显示这一项（它会 404）。如果觉得别扭，可以只在静态构建里显示，实现时决定
+
+### 4.5 不让搜索引擎和外人碰到
+
+- 好文页和列表页加 `<meta name="robots" content="noindex, nofollow">`
+- `robots.txt` 加 `Disallow: /share/`
+- 以后如果加 sitemap，排除 `/share/`
+- 好文不出现在首页、博客列表、全站搜索、RSS（如果以后加）里
+
+### 4.6 保留期与文件数
+
+- 构建时只收录批次日期在最近 **6 个月**以内的好文（常量写在 `lib/share.ts`）。更早的 Markdown 仍保留在 ai-daily 仓库里，不上站
+- 估算：每 3 天 30 篇，6 个月约 1800 篇。每篇导出约 2 个文件（`index.html` + RSC 数据 `.txt`），约 3600 个；加上博客本身，远低于 Pages 单次部署 2 万个文件的上限
+
+## 5. 密码锁（Pages Functions 中间件）
+
+### 5.1 位置与范围
+
+- `apps/functions/share/_middleware.ts`，拦截 `/share/` 下的所有请求，包括页面、RSC 数据文件和 `search-index.json`
+- 其他路径不经过 Functions。实现时检查 wrangler 生成的路由表，确认只有 `/share/*`
+
+### 5.2 流程
+
+```
+请求 /share/...
+ ├─ cookie share_session 有效 → 放行（加 Cache-Control: private, no-store）
+ ├─ POST /share/__login
+ │    ├─ 密码正确（常数时间比较）→ 设置 cookie，303 跳回 next 参数指定的地址（只接受 /share/ 开头的路径）
+ │    └─ 密码错误 → 返回密码页，带"密码不对"提示，状态码 401
+ └─ 其他 → 返回 /share-login/ 的内容（通过 env.ASSETS.fetch 取静态文件），状态码 401，
+           表单里带上 next=<当前路径>
+```
+
+### 5.3 Cookie
+
+- 名称 `share_session`，值 `<过期时间戳>.<签名>`，签名 = HMAC-SHA256(key = `SHARE_COOKIE_SECRET` + `SHARE_PASSWORD`, message = 过期时间戳)
+- 属性：`HttpOnly; Secure; SameSite=Lax; Path=/share; Max-Age=2592000`（30 天）
+- **改密码 = 所有人退出**：签名的 key 里包含密码，改了 `SHARE_PASSWORD` 后旧 cookie 全部失效。想收回给过朋友的权限，就改密码
+- 环境变量（在 Pages 项目的 Settings → Variables and Secrets 里设为加密）：
+  - `SHARE_PASSWORD`：作者设置的密码
+  - `SHARE_COOKIE_SECRET`：随机 32 字节，只设置一次
+
+### 5.4 密码页 `/share-login/`
+
+静态构建出的普通页面，视觉和博客一致，只有：标题"好文共享"、版权提示、密码输入框和按钮。版权提示文案（作者可改）：
+
+> 这里收录的文章转载自外部网站，版权归原作者和原发布平台所有。由于存在版权风险，本栏目仅供博主个人学习使用，不对外公开。每篇文章都附有原文链接，请优先阅读和支持原作者。如果你是作者并希望删除，请联系博主。
+
+### 5.5 防暴力破解
+
+在 Cloudflare 的 WAF 里加一条速率限制规则（免费版有 1 条额度）：同一 IP 对 `POST /share/__login` 每分钟超过 5 次就拦截 10 分钟。
+
+## 6. 好文的文件格式（与 ai-daily 的约定）
+
+ai-daily 负责生成，本仓库只读取。改格式要两边同步改。
+
+**路径**：ai-daily 仓库 `site/share/YYYY/MM/<id>.md`（YYYY/MM 是批次日期），英文原文另存为同目录的 `<id>.en.md`。构建时整个目录复制到 `apps/content/share/`。
+
+**`<id>.md`**：头部信息 + 中文正文
+
+```yaml
+---
+id: 3fa9c0e1d2               # 规范化原文 URL 的 SHA-1 前 10 位
+title: "中文标题"             # 中文原文就是原标题
+title_original: "Original Title"   # 只有英文好文才有
+url: https://example.com/post
+source_id: simonwillison     # ai-daily 的源 id；X 为 x
+source_name: Simon Willison
+source_type: lab             # paper | lab | hn | x | zh
+author: Simon Willison       # 不确定时省略
+published_at: 2026-12-05T10:00:00Z   # 原文发布时间，不确定时省略
+batch: 2026-12-07            # 收录批次（北京时间日期）
+tags: [Agent, 评测]          # 1–3 个，来自 ai-daily 的受控标签表
+summary: "一句话中文摘要"
+kind: full                   # full | abstract | summary_only
+languages: [zh, en]          # 中文好文为 [zh]
+score: 7.8
+translation_failed: false
+reviewed: false              # true：作者人工改过，ai-daily 永远不再覆盖这篇
+hidden: false                # true：不上站（构建时跳过）
+---
+中文正文（Markdown）
+```
+
+**`<id>.en.md`**：只有英文正文，没有头部信息。`languages` 含 `en` 时才存在。
+
+**人工修订**：直接在 ai-daily 仓库里改这两个文件，并把 `reviewed` 改成 `true`，推送后几分钟内自动上站（ai-daily 里任何改动 `site/share/` 的推送都会发 `share-updated` 通知，见 ai-daily §15.6）。不想展示某篇，就改 `hidden: true`；作者要求删除时也这样处理。
+
+## 7. 图片迁到 R2
+
+这是博客本身的改造，和好文无关，但必须在回国前完成：后台上传图片时浏览器直连 Vercel Blob，在大陆不稳定。
+
+| 项目 | 决定 |
+|---|---|
+| 存储 | R2 bucket `duole-media`，通过 `img.<域名>.vip` 公开读取。免费额度 10GB 存储、无出口流量费 |
+| 上传 | 保持"浏览器直传"：后台向后端（或 Next.js 的 `route.admin.ts`）要一个 R2 的预签名 PUT URL，浏览器直接 PUT 到 R2。R2 的 S3 兼容密钥只放在服务器端环境变量里 |
+| R2 的 CORS | 只允许来自 `admin.<域名>.vip` 和本地开发地址的 PUT |
+| 迁移 | 写一次性脚本：把 Blob 上的所有图片复制到 R2（路径不变），再把数据库里的 Blob 地址替换为 `https://img.<域名>.vip/`（和 DEPLOYMENT.md "在新服务器上还原"里的 `regexp_replace` 同一个思路）。迁移前先跑一次 `export-production.ps1` 备份 |
+| 静态构建 | 图片已经在 Cloudflare 上，`build-static.mjs` 不再需要把图片复制到 `out/media/`，`toStaticMediaUrls` 也可以去掉。迁移完成后再删这部分代码 |
+| Vercel Blob | 迁移验证通过、观察两周后，从 Vercel 项目上断开并删除 |
+
+## 8. 告警
+
+| 情况 | 谁发 | 发什么 |
+|---|---|---|
+| 部署工作流失败 | duole-ai-blog 的 `deploy-static` | 飞书红色卡片 + Actions 链接 |
+| 好文批次失败 / 部分失败 | ai-daily（见 ai-daily §15） | 飞书红色卡片 |
+| X 爬虫失败（登录失效、要求验证、代理不通） | 作者电脑上的 X 爬虫（见 ai-daily §15） | 飞书红色卡片 |
+| 好文批次成功 | ai-daily | 一张简短的"好文共享已更新 · N 篇"卡片，带 `/share/` 链接 |
+
+## 9. 后台在大陆的访问
+
+1. 回国前：后台绑定 `admin.<域名>.vip`（§3.1），图片迁到 R2（§7）
+2. 回国后第一周实测：主站、`/share/`、后台登录、发文章、上传图片
+3. 后台打不开或很不稳定：日常用 VPN 兜底
+4. **预案（暂不开发）**：如果长期都很痛苦，把后台也改成静态页面部署到 CF Pages（`/admin` 只在浏览器里调接口），接口通过 `api.<域名>.vip` 经 CF 代理到 Render（Render 支持自定义域名）。这样整个博客都走 Cloudflare，大陆不再碰到 Vercel 的域名。这是一个单独的改造，到时候另写设计
+
+## 10. 分期与排期
+
+| 时间 | 内容 |
+|---|---|
+| 2026 年 12 月 | 腾讯云实名认证 → NS 迁到 Cloudflare；本设计和 ai-daily §15 定稿 |
+| 2027 年 1 月 | **第一期 · 基础设施**：建 Pages 项目、`deploy-static` 工作流、公开博客上 CF Pages、绑定 `admin` 子域名；`/share/` 骨架（路由机制、列表页、好文页、密码中间件、私有搜索、防泄露），用几篇手写的 Markdown 测试 |
+| 2027 年 2 月 | 第一期收尾：**图片迁 R2**（涉及线上数据，单独留时间）。**第二期 · 内容流水线**（ai-daily §15） |
+| 2027 年 3 月 | **第三期 · X 爬虫**（ai-daily §15）。整体在海外跑稳，观察 2–3 个批次 |
+| 2027 年 4 月初 | 缓冲：修问题；配好电脑上的代理（Clash TUN）；回国前最后检查 R2 上传、部署和告警 |
+| 回国后第一周 | §9 的实测，决定后台是否需要启用预案 |
+
+原则：**凡是和 Vercel、Blob 有关的改动，3 月底前做完**，回国后只做实测。
+
+## 11. 需要作者本人完成的事
+
+1. 腾讯云购买 `.vip` 域名并完成实名认证
+2. 注册 Cloudflare 账号，添加站点，到腾讯云把 NS 改成 CF 给的地址（先关 DNSSEC）
+3. 在 Cloudflare 创建 API token（Account → Cloudflare Pages → Edit），记下 Account ID
+4. 在 GitHub 创建两个 fine-grained token：
+   - `SHARE_CONTENT_TOKEN`：仓库 `ai-daily`，Contents: Read-only → 填进 duole-ai-blog 的 Secrets
+   - `BLOG_DISPATCH_TOKEN`：仓库 `duole-ai-blog`，Contents: Read and write（`repository_dispatch` 需要）→ 填进 ai-daily 的 Secrets
+5. 把 §3.3 的其余 Secrets 填进 duole-ai-blog
+6. 在 Pages 项目里设置 `SHARE_PASSWORD` 和 `SHARE_COOKIE_SECRET`
+7. 创建 R2 bucket 和 S3 兼容密钥，填进后端的环境变量
+8. 在 Vercel 项目里添加 `admin.<域名>.vip`
+9. 在 WAF 里加 §5.5 的速率限制规则
+
+实现时为第 2–9 步各写一份逐步操作说明。
+
+## 12. 测试重点
+
+- 路由机制：服务器构建没有任何 `/share` 页面；静态构建有，且全站 `search-index.json` 里没有好文
+- 中间件：无 cookie、过期 cookie、签名错误、改密码后的旧 cookie 都返回密码页；正确密码设置 cookie 并跳回；`next` 参数不接受站外地址；`/share/` 下的 `.txt` 数据文件和 `search-index.json` 同样被拦截
+- 部署后用 `curl` 实测：未登录访问 `/share/`、`/share/<id>/`、`/share/<id>/index.txt`、`/share/search-index.json` 全部返回 401 和密码页
+- `lib/share.ts`：目录为空、`hidden`、超过 6 个月、`languages` 只有 `zh`、`kind` 三种情况、`translation_failed`
+- 好文页：Markdown 里的原样 HTML（如 `<script>`）不被渲染
+- Actions 日志：构建日志里不出现任何好文标题
+
+## 13. 主要风险
+
+| 风险 | 应对 |
+|---|---|
+| 版权 | 密码锁 + 不公开传播 + 版权提示 + 每篇附原文链接；收到删除要求就设 `hidden: true` |
+| 好文内容意外公开（仓库、日志、Vercel、搜索、缓存） | §2 的存放原则 + §3.3 的日志规则 + §4 的路由机制和索引分离 + §5 的 `no-store`；§12 的 curl 实测作为上线检查 |
+| 大陆访问慢 | 不备案的代价，自己用可以接受 |
+| 后台在大陆打不开 | §9 三级兜底 |
+| Render 免费实例唤醒慢，拖慢每次部署 | `build:static` 已有最多 3 分钟的唤醒等待；部署是后台任务，慢一点不影响读者 |
+| Pages 文件数上限 | 6 个月保留期 + 中英同页 |
+
+## 14. 决策记录（2026-12-07）
+
+| # | 决定 | 主要理由 |
+|---|---|---|
+| 1 | 好文放进 duole-ai-blog 的 `/share/`，不另建站 | 项目好管理、资源集中 |
+| 2 | 密码锁用 Pages Functions 中间件，不用前端密码框，不用 Cloudflare Access | 前端密码框锁不住静态文件；Access 的登录页不是作者想要的"输入密码 + 版权提示" |
+| 3 | 好文全文只存私有的 ai-daily，部署时用只读 token 拉取 | duole-ai-blog 是公开仓库（求职作品集），内容进仓库等于公开 |
+| 4 | 好文只在静态构建里存在 | Vercel 版没有密码锁 |
+| 5 | URL 用不透明 ID | 公开仓库的 Actions 日志会列出路由 |
+| 6 | 主要自己用，偶尔把密码给朋友；改密码即全员退出 | 收回权限最简单 |
+| 7 | 存 Markdown 文件，不进数据库；中英同页切换；站上保留 6 个月 | 后台不受影响；文件数减半；控制在 Pages 上限内 |
+| 8 | 每 3 天一批，每批 30 篇 | 作者的阅读节奏 |
+| 9 | 公开博客整体搬到 CF Pages，Direct Upload + Actions 自动部署 | `vercel.app` 在大陆被封；构建需要唤醒 Render 和拉私有内容 |
+| 10 | 域名在腾讯云买 `.vip`，DNS 托管到 Cloudflare，不备案 | 根域名绑定 Pages 需要 CF 托管 DNS |
+| 11 | 后台用 `admin` 子域名，图片迁到 R2，后台整体迁 CF 只作为预案 | 作者回国后长期在国内；先实测再决定是否投入 |
+| 12 | 正文图片直接引用原站地址 | 不占 Pages 文件数和仓库体积，个人使用可接受偶尔失效 |
