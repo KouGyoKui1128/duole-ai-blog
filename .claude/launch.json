@@ -1,0 +1,43 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "backend/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "--app-dir", "backend", "app.main:app", "--host", "127.0.0.1", "--port", "8000"],
+      "port": 8000
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps", "run", "dev"],
+      "port": 3000
+    },
+    {
+      "name": "backend-8001",
+      "runtimeExecutable": "backend/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "--app-dir", "backend", "app.main:app", "--host", "127.0.0.1", "--port", "8001"],
+      "port": 8001
+    },
+    {
+      "name": "frontend-build-3001",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps", "run", "start", "--", "-p", "3001"],
+      "env": { "SERVER_API_BASE": "http://127.0.0.1:8001/api/v1" },
+      "port": 3001
+    },
+    {
+      "name": "frontend-build-live-api-3002",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps", "run", "start", "--", "-p", "3002"],
+      "env": { "SERVER_API_BASE": "https://duole-ai-blog-api.onrender.com/api/v1" },
+      "port": 3002
+    },
+    {
+      "name": "static-out-4000",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "4000", "--bind", "127.0.0.1", "--directory", "apps/out"],
+      "port": 4000
+    }
+  ]
+}
