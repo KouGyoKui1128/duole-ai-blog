@@ -16,7 +16,7 @@
 | 公开博客 | Cloudflare Pages 项目 `duole-ai-blog`，Direct Upload（由 GitHub Actions 上传） |
 | 访问地址 | `https://duole.vip`；`https://duole-ai-blog.pages.dev` 也能打开 |
 | `www.duole.vip` | 301 跳转到 `https://duole.vip`，路径和参数保留 |
-| 后台 | 仍在 Vercel：`https://duole-ai-blog.vercel.app/admin/login`（国内打不开）。计划 2027 年 1 月改绑 `admin.duole.vip` |
+| 后台 | Vercel：`https://admin.duole.vip/admin/login`（2026-12-08 绑定）。旧地址 `https://duole-ai-blog.vercel.app` 仍可用，但国内打不开。这个域名的 `robots.txt` 禁止所有抓取 |
 | 后端 | Render：`https://duole-ai-blog-api.onrender.com`，没有改动 |
 
 访问链路：
@@ -146,15 +146,23 @@ token 只显示一次，复制后直接填进 GitHub（见下一节），不要�
 |---|---|---|---|---|
 | CNAME | `duole.vip` | `duole-ai-blog.pages.dev` | 橙色 | 绑定 Pages 时自动添加，不要手动改 |
 | AAAA（或你实际填写的类型） | `www` | `100::`（或你实际填写的值） | 橙色 | 手动添加，只给跳转规则用 |
+| CNAME | `admin` | Vercel 给的 `<一串字符>.vercel-dns-017.com` | **灰色（DNS only）** | 2026-12-08 手动添加。开代理会和 Vercel 的证书冲突 |
 
 以后计划添加的记录（见 share.md §3.1）：
 
 | 名称 | 指向 | 代理 | 时间 |
 |---|---|---|---|
-| `admin.duole.vip` | Vercel 的 Domains 页面给出的 CNAME | **灰色（DNS only）**，开代理会和 Vercel 的证书冲突 | 2027 年 1 月 |
 | `img.duole.vip` | R2 bucket 的自定义域名（在 R2 设置里添加，自动建记录） | 由 R2 管理 | 图片迁到 R2 时 |
 
-## 十、日常操作
+## 十、后台域名 `admin.duole.vip`（2026-12-08）
+
+1. Vercel → 项目 duole-ai-blog → **Settings** → **Environments** → **Production** → **Domains** → **Add Domain**，填 `admin.duole.vip`，选 **Connect to an environment → Production**
+2. Cloudflare → duole.vip → **DNS** → **Records**，按 Vercel 的提示添加 CNAME `admin`，代理状态选 **DNS only**
+3. Vercel 自动签发 Let's Encrypt 证书。刚签发的几分钟里，部分请求会出现 TLS 握手失败，等一会儿就好
+
+后台通过自己的 `/api/v1` 转发访问后端，登录 cookie 只属于当前域名，所以换域名不需要改代码或后端的 CORS。换到新域名后要重新登录一次。
+
+## 十一、日常操作
 
 **在后台发了文章，想让静态站马上更新**
 
@@ -185,11 +193,10 @@ nslookup duole.vip 223.5.5.5
 
 记得在域名到期前续费：到期日 ______（在腾讯云域名控制台查看后填写）。域名过期后网站会直接打不开。
 
-## 十一、还没做的（按 share.md 的排期）
+## 十二、还没做的（按 share.md 的排期）
 
 | 事项 | 在哪里操作 | 时间 |
 |---|---|---|
-| 后台绑定 `admin.duole.vip` | Vercel Domains + Cloudflare DNS（灰色云朵） | 2027 年 1 月 |
 | 好文共享的密码：`SHARE_PASSWORD`、`SHARE_COOKIE_SECRET` | Pages 项目 → **Settings** → **Variables and Secrets**（加密） | `/share/` 的密码锁上线前 |
 | 登录接口的速率限制规则 | 域名的 **Security** → **WAF** → Rate limiting rules（免费版有 1 条） | `/share/` 的密码锁上线前 |
 | `SHARE_CONTENT_TOKEN` | GitHub fine-grained token，只读 `ai-daily` | 密码锁上线**之后**，ai-daily 开始提供好文时 |
