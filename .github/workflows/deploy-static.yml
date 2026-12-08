@@ -24,6 +24,9 @@ permissions:
 
 env:
   PAGES_PROJECT: duole-ai-blog
+  # A fine-grained token with read access to the private ai-daily repository only.
+  # Without it the 好文共享 section is built from the fictional samples.
+  SHARE_CONTENT_TOKEN: ${{ secrets.SHARE_CONTENT_TOKEN }}
 
 jobs:
   deploy:
@@ -34,6 +37,31 @@ jobs:
         working-directory: apps
     steps:
       - uses: actions/checkout@v4
+
+      # The shared articles' full text lives only in the private ai-daily repository,
+      # because this repository and its Actions logs are public (docs/design/share.md §6).
+      # Nothing below prints their contents: the copy is quiet and only counts files.
+      - name: Fetch the 好文共享 articles
+        if: env.SHARE_CONTENT_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          repository: KouGyoKui1128/ai-daily
+          token: ${{ secrets.SHARE_CONTENT_TOKEN }}
+          path: .share-source
+          sparse-checkout: site/share
+          persist-credentials: false
+
+      - name: Place the 好文共享 articles
+        if: env.SHARE_CONTENT_TOKEN != ''
+        run: |
+          rm -rf content/share
+          if [ -d ../.share-source/site/share ]; then
+            cp -R ../.share-source/site/share content/share
+            echo "好文共享: $(find content/share -name '*.md' | wc -l) files"
+          else
+            echo "::warning::ai-daily has no site/share yet; building 好文共享 from the samples"
+          fi
+          rm -rf ../.share-source
 
       - uses: actions/setup-node@v4
         with:
@@ -60,6 +88,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # --branch main makes this the production deployment, whatever triggered it.
+      # Run from apps/, wrangler also uploads apps/functions (the 好文共享 lock).
       - name: Deploy to Cloudflare Pages
         run: npx wrangler pages deploy out --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true
         env:

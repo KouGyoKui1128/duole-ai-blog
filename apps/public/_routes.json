@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Cloudflare Pages: every path runs functions/_middleware.ts (the 好文共享 lock) except the hashed build assets. See the comment at the top of that file.",
+  "include": ["/*"],
+  "exclude": ["/_next/static/*"]
+}

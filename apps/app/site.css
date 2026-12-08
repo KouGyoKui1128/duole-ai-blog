@@ -27,7 +27,13 @@ a:hover > .art canvas, a:hover > .art img { transform: scale(1.035); }
 .nav a:hover, .nav a[aria-current="page"] { color: var(--fg); }
 .nav a::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 9px; height: 1px; background: var(--brass); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--ease); }
 .nav a[aria-current="page"]::after { transform: scaleX(1); }
+.links { display: flex; align-items: center; gap: 4px; }
 .tools { display: flex; align-items: center; gap: 4px; margin-left: 8px; }
+/* On phones the links move into a menu under the header. */
+.menub, .mmenu { display: none; }
+.mmenu a { display: flex; align-items: center; min-height: 52px; padding: 0 max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+.mmenu a[aria-current="page"] { color: var(--fg); text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 8px; }
+.mmenu { border-bottom: 1px solid var(--line); background: var(--bg); }
 .tool { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 44px; padding: 0 10px; color: var(--muted); transition: color .2s; }
 .tool:hover { color: var(--fg); }
 .tool kbd { font-family: var(--mono); font-size: 12px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 3px; }
@@ -302,6 +308,9 @@ dialog.palette::backdrop { background: var(--scrim); backdrop-filter: blur(6px);
   .posts, .next .grid, .skills { grid-template-columns: minmax(0, 1fr); }
   .entry { grid-template-columns: minmax(0, 1fr); }
   .top .wrap { gap: 8px; }
+  .links { display: none; }
+  .menub { display: inline-flex; }
+  .mmenu { display: block; }
   .nav { gap: 0; }
   .nav a { padding: 0 5px; }
   .nav a::after { left: 5px; right: 5px; }

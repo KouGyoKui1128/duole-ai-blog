@@ -25,6 +25,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^12.42.2",
     "github-slugger": "^2.0.0",
+    "js-yaml": "^4.3.3",
     "lucide-react": "^1.26.0",
     "mdast-util-to-string": "^4.0.0",
     "next": "16.2.11",
@@ -41,6 +42,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
