@@ -94,11 +94,11 @@ DNS 记录：
 **步骤**
 
 1. checkout 本仓库
-2. checkout `KouGyoKui1128/ai-daily` 到临时目录，只取 `site/share/`（sparse checkout），用 secret `SHARE_CONTENT_TOKEN`
-3. 复制到 `apps/content/share/`。`apps/content/share/` 写进 `.gitignore`，确保它永远不会被提交
+2. checkout `KouGyoKui1128/ai-daily` 到临时目录，只取 `site/share/`（sparse checkout），用 secret `SHARE_CONTENT_TOKEN`。**没设这个 secret 时跳过 2、3 两步**，好文栏目用 `apps/content/share-samples/` 里的虚构示例构建，页面上会提示"现在显示的是示例数据"
+3. 复制到 `apps/content/share/`，然后删掉临时目录。`apps/content/share/` 写进 `.gitignore`，确保它永远不会被提交。日志里只打印文件个数
 4. `npm ci`，然后 `npm run build:static`（`SERVER_API_BASE` 用 secret）
 5. `npx wrangler pages deploy out --project-name <项目名> --branch main`，在 `apps/` 目录下运行，这样 `apps/functions/` 会被一起部署。需要 secret `CLOUDFLARE_API_TOKEN`（只给 Pages 编辑权限）和 `CLOUDFLARE_ACCOUNT_ID`
-6. `if: failure()`：往飞书群发红色告警卡片（复用 ai-daily 那个群的 Webhook，secret 同名），附 Actions 运行链接
+6. `if: failure()`：往飞书群发红色告警卡片（复用 ai-daily 那个群的 Webhook，secret 同名），附 Actions 运行链接（**还没做**，见 §10）
 
 **公开仓库的 Actions 日志也是公开的**，所以：
 
@@ -139,7 +139,9 @@ DNS 记录：
 | `/share/search-index.json` | 好文的私有搜索索引 |
 | `/share-login/` | 密码页（公开，**不含任何好文内容**），由中间件在未登录时返回（§5） |
 
-好文数据由 `lib/share.ts` 在构建时读 `apps/content/share/**.md`。目录不存在或为空时，列表页显示"暂无好文"，构建照常通过（本地开发和 fork 仓库都没有好文内容）。
+好文数据由 `lib/share.ts` 在构建时读 `apps/content/share/**.md`。这个目录不存在或没有好文时，改读 `apps/content/share-samples/` 里的虚构示例（作者、机构、链接都是编的，覆盖了全部几种好文），页面上提示"现在显示的是示例数据"，构建照常通过。本地开发、fork 仓库和没设 `SHARE_CONTENT_TOKEN` 的部署都走这条路。只有示例也没有时，列表页才显示"还没有好文"。
+
+只读取文件名是十六进制 ID 的 `.md`（`<id>.md` / `<id>.en.md`），目录里的 README 等文件会被忽略。头部信息不合格时构建报错，错误信息只写文件路径，不写标题（Actions 日志是公开的）。
 
 ### 4.2 列表页
 
@@ -158,14 +160,18 @@ DNS 记录：
 - 降级类（`kind: summary_only`）：只有中文摘要和原文链接，说明"正文没能自动抓取，请阅读原文"
 - 翻译失败（`translation_failed: true`）：只显示英文，顶部提示"翻译失败，仅显示原文"
 - 底部固定显示版权提示（§5.4 同一段文字）
-- 正文里的图片直接引用原站地址，加 `loading="lazy"` 和 `referrerpolicy="no-referrer"`，加载失败时隐藏
+- 正文里的图片直接引用原站地址，加 `loading="lazy"` 和 `referrerpolicy="no-referrer"`，加载失败时显示"图片无法加载"的占位
+- X 的 thread：正文按单独一行的 `---` 分成几条帖子，每条帖子有自己的"中 / EN"切换，默认跟随页面的选择；头部显示作者、@账号和互动数（§6 的 `x:`）
+- 宽屏右侧是目录、语言切换和原文信息；900px 以下收成底部的一个按钮，点开是底部面板
+- 底部有同一批次里的上一篇 / 下一篇
 - **不启用 `rehype-raw`**：好文的 Markdown 来自外部网页，原样的 HTML 一律不渲染
 
 ### 4.4 导航栏
 
-- `components/layout/header.tsx` 的链接里加一项 `{ href: "/share", label: "好文共享" }`，放在"简历"之后
-- 这一项的 `<Link>` 设置 `prefetch={false}`。否则 Next.js 会在后台预取 `/share/` 的数据文件，未登录时只会拿到密码页，白白多一次 Functions 调用
-- Vercel 版也显示这一项（它会 404）。如果觉得别扭，可以只在静态构建里显示，实现时决定
+- `components/layout/header.tsx` 在"简历"之后加一项"好文共享"
+- 用普通的 `<a href="/share/">`，不用 `<Link>`：Next.js 的客户端路由会在后台取 `/share/` 的数据文件，未登录时只会拿到 401。整页跳转才能让中间件把未登录的人送到密码页
+- **只在静态构建里显示**：`next.config.ts` 的静态配置设置 `env.NEXT_PUBLIC_SHARE = "1"`，导航栏看这个开关。Vercel 版没有这个页面，也就不显示
+- 多了一项后手机上一行放不下，600px 以下导航链接收进右上角的菜单按钮（和原型一致）
 
 ### 4.5 不让搜索引擎和外人碰到
 
@@ -183,20 +189,31 @@ DNS 记录：
 
 ### 5.1 位置与范围
 
-- `apps/functions/share/_middleware.ts`，拦截 `/share/` 下的所有请求，包括页面、RSC 数据文件和 `search-index.json`
-- 其他路径不经过 Functions。实现时检查 wrangler 生成的路由表，确认只有 `/share/*`
+- `apps/functions/_middleware.ts`，**放在根目录，不放在 `functions/share/`**
+- 原因（实现时用 wrangler 本地测出来的）：Pages 匹配 Functions 路由时用的是原始路径，但静态文件服务会先解码路径再找文件。中间件放在 `functions/share/` 时，`/%73hare/`、`/share%2F<id>%2F` 这样的请求绕过了中间件，直接拿到了好文
+- 所以中间件先把路径规范化：反复解码 ASCII 的 `%XX`（最多 5 次，能处理 `%2573` 这种双重编码）、反斜杠换成 `/`、合并连续的 `/`、处理 `.` 和 `..`、转小写。规范化后是 `/share` 或以 `/share/` 开头的请求都要检查 cookie，其余直接 `next()` 放行
+- 代价是每个页面请求都会经过 Functions（免费版每天 10 万次，个人博客够用）。`apps/public/_routes.json` 把带哈希的 `/_next/static/*` 排除在外，减少调用次数
 
 ### 5.2 流程
 
 ```
-请求 /share/...
- ├─ cookie share_session 有效 → 放行（加 Cache-Control: private, no-store）
- ├─ POST /share/__login
- │    ├─ 密码正确（常数时间比较）→ 设置 cookie，303 跳回 next 参数指定的地址（只接受 /share/ 开头的路径）
- │    └─ 密码错误 → 返回密码页，带"密码不对"提示，状态码 401
- └─ 其他 → 返回 /share-login/ 的内容（通过 env.ASSETS.fetch 取静态文件），状态码 401，
-           表单里带上 next=<当前路径>
+请求（路径规范化后）是 /share 或 /share/...
+ ├─ /share/__login → 登录接口（见下）
+ ├─ 没设 SHARE_PASSWORD 或 SHARE_COOKIE_SECRET → 一律当作未登录（宁可锁死，不放行）
+ ├─ cookie share_session 有效 → 放行（加 Cache-Control: private, no-store 和 X-Robots-Tag: noindex）
+ └─ 未登录
+      ├─ 浏览器要页面（GET/HEAD，Accept 含 text/html，不带 RSC 头）→ 302 到 /share-login/?next=<规范化后的路径>
+      └─ 其他（RSC 数据、search-index.json 等）→ 401，正文只有"需要密码"
+
+POST /share/__login，请求体 JSON {"password": "..."}
+ ├─ 不是 POST → 405；请求体超过 2 KB → 413；没配置密码 → 503
+ ├─ 密码正确（两边各做 SHA-256 后常数时间比较）→ 204，带 Set-Cookie
+ └─ 密码错误 → 401
 ```
+
+密码页的表单用 `fetch` 调登录接口：204 后 `location.replace(next)`，`next` 只接受 `/share/` 开头、不含 `..` 的路径，否则回 `/share/`；401 显示"密码不对"，429 显示"尝试太多次"（§5.5 的 WAF 规则返回），503 显示"还没有设置密码"。
+
+和最初的设计相比，改成了 302 跳到独立的密码页，而不是在原地址返回密码页的内容：中间件不需要读静态文件，逻辑更简单，也不会因为缓存把密码页当成好文页。
 
 ### 5.3 Cookie
 
@@ -209,7 +226,7 @@ DNS 记录：
 
 ### 5.4 密码页 `/share-login/`
 
-静态构建出的普通页面，视觉和博客一致，只有：标题"好文共享"、版权提示、密码输入框和按钮。版权提示文案（作者可改）：
+静态构建出的普通页面，公开，不经过密码锁，**不含任何好文内容**。视觉和博客一致，只有：标题"好文共享"、版权提示、密码输入框和按钮。版权提示文案（作者可改，在 `lib/share.ts` 的 `COPYRIGHT_NOTICE`）：
 
 > 这里收录的文章转载自外部网站，版权归原作者和原发布平台所有。由于存在版权风险，本栏目仅供博主个人学习使用，不对外公开。每篇文章都附有原文链接，请优先阅读和支持原作者。如果你是作者并希望删除，请联系博主。
 
@@ -245,11 +262,29 @@ score: 7.8
 translation_failed: false
 reviewed: false              # true：作者人工改过，ai-daily 永远不再覆盖这篇
 hidden: false                # true：不上站（构建时跳过）
+x:                           # 只有 source_type: x 才有
+  name: Kaito Mori
+  handle: kaito_builds       # 不带 @
+  likes: 2100
+  reposts: 340
+  replies: 86                # 可省略
+arxiv:                       # 只有 arXiv 论文才有
+  id: "2512.04817"           # 加引号，否则会被当成数字
+  category: cs.CL
+  submitted: 2026-12-04
 ---
 中文正文（Markdown）
 ```
 
 **`<id>.en.md`**：只有英文正文，没有头部信息。`languages` 含 `en` 时才存在。
+
+**正文约定**
+
+- 论文摘要（`kind: abstract`）：正文就是摘要本身，页面自动加"摘要 / Abstract"标题和 arXiv 摘要页、HTML 版、PDF 的链接（由 `url` 推出来）
+- X 的 thread：每条帖子之间用单独一行的 `---` 隔开，中英两个文件的帖子数要一致
+- `kind: summary_only`：正文可以为空
+- `translation_failed: true`：`<id>.md` 的正文会被忽略，只显示 `<id>.en.md`
+- 头部信息用 YAML 的 JSON 兼容模式解析，日期写成 `2026-12-07` 会按字符串读取
 
 **人工修订**：直接在 ai-daily 仓库里改这两个文件，并把 `reviewed` 改成 `true`，推送后几分钟内自动上站（ai-daily 里任何改动 `site/share/` 的推送都会发 `share-updated` 通知，见 ai-daily §15.6）。不想展示某篇，就改 `hidden: true`；作者要求删除时也这样处理。
 
@@ -314,8 +349,9 @@ hidden: false                # true：不上站（构建时跳过）
 ## 12. 测试重点
 
 - 路由机制：服务器构建没有任何 `/share` 页面；静态构建有，且全站 `search-index.json` 里没有好文
-- 中间件：无 cookie、过期 cookie、签名错误、改密码后的旧 cookie 都返回密码页；正确密码设置 cookie 并跳回；`next` 参数不接受站外地址；`/share/` 下的 `.txt` 数据文件和 `search-index.json` 同样被拦截
-- 部署后用 `curl` 实测：未登录访问 `/share/`、`/share/<id>/`、`/share/<id>/index.txt`、`/share/search-index.json` 全部返回 401 和密码页
+- 中间件：无 cookie、过期 cookie、签名错误、改密码后的旧 cookie 都被拦下；正确密码设置 cookie 并跳回；`next` 参数不接受站外地址；`/share/` 下的 `.txt` 数据文件和 `search-index.json` 同样被拦截
+- 绕过：`/SHARE/`、`//share/`、`/x/../share/`、`/%73hare/`、`/%2573hare/`、`/share%2F<id>%2F`、`/share%5C<id>`、带错误转义的 `/%73hare/%ZZ` 都必须被拦下（本地 `wrangler pages dev` 已全部通过）
+- 部署后用 `curl` 实测：未登录访问 `/share/`、`/share/<id>/`、`/share/<id>/index.txt`、`/share/search-index.json` 和上面的编码变体，要页面的请求 302 到 `/share-login/`，其余 401
 - `lib/share.ts`：目录为空、`hidden`、超过 6 个月、`languages` 只有 `zh`、`kind` 三种情况、`translation_failed`
 - 好文页：Markdown 里的原样 HTML（如 `<script>`）不被渲染
 - Actions 日志：构建日志里不出现任何好文标题
