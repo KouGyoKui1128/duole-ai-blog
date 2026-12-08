@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DuoLe · 好文共享 原型</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500&display=swap">
+<style id="css-Main">
+body{margin:0}
+.stage,.stage *{box-sizing:border-box}
+.stage{height:100vh;display:flex;align-items:center;justify-content:center;background:#232427}
+.dev{position:relative;width:100%;height:100vh;overflow:hidden;display:flex;flex-direction:column;container:dev/inline-size;background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;--serif:'Newsreader','Noto Serif SC','Songti SC',serif;--sans:'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+.phone .dev{width:390px;height:min(844px,calc(100vh - 48px));outline:1px solid #4A4B50}
+.dark{--bg:#0B0D11;--raise:#12151B;--art:#0F1217;--fg:#ECE9E2;--muted:#9A9993;--line:rgba(236,233,226,.13);--brass:#CDAE74;--on-brass:#16120A;color-scheme:dark}
+.light{--bg:#F1F2EF;--raise:#FFFFFF;--art:#E5E7E3;--fg:#101215;--muted:#55585D;--line:rgba(16,18,21,.14);--brass:#7A5A1A;--on-brass:#FFFFFF;color-scheme:light}
+.sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 24px}
+.dev a{color:inherit}
+.dev :focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.serif{font-family:var(--serif);font-weight:500;letter-spacing:-.015em}
+.nav{position:sticky;top:0;z-index:20;flex:none;background:var(--bg);border-bottom:1px solid var(--line)}
+.navin{height:64px;display:flex;align-items:center;gap:32px}
+.logo{font:500 26px/1 var(--serif);letter-spacing:-.015em;text-decoration:none}
+.logo em{color:var(--brass)}
+.links{display:flex;gap:26px;margin-left:auto;font-size:14px}
+.links a{text-decoration:none;color:var(--muted);padding:21px 0 20px;border-bottom:1px solid transparent}
+.links a:hover{color:var(--fg)}
+.links a.cur{color:var(--fg);border-bottom-color:var(--brass)}
+.tools{display:flex;align-items:center;gap:6px}
+.ib{width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid transparent;border-radius:2px;color:var(--fg);cursor:pointer}
+.ib:hover{border-color:var(--line)}
+.kbd{font:11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:4px 6px;margin-right:4px}
+.menub,.mmenu{display:none}
+.mmenu a{display:flex;align-items:center;min-height:52px;padding:0 24px;border-top:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:16px}
+.mmenu a.cur{color:var(--fg);text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:8px}
+.btn{min-height:50px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);border-radius:2px;background:none;color:var(--fg);font:500 15px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{border-color:var(--fg)}
+.btn.solid{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.solid:hover{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.solid:disabled:hover{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.notice{margin:0;padding:18px 20px;border:1px solid var(--line);border-radius:2px;background:var(--raise)}
+.notice figcaption{font:11px/1 var(--mono);letter-spacing:.06em;color:var(--muted);margin-bottom:12px}
+.notice blockquote{margin:0;font-size:14px;line-height:1.85}
+.foot{flex:none;border-top:1px solid var(--line);padding:28px 0;font-size:12px;color:var(--muted)}
+.foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.login{flex:1 0 auto;display:flex;align-items:center;justify-content:center;padding:80px 24px}
+.login.kbm{align-items:flex-start;padding-top:28px}
+.lcol{width:100%;max-width:420px}
+.eyebrow{margin:0 0 18px;font:12px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+.lt{margin:0;font-size:64px;line-height:1.04}
+.lsub{margin:14px 0 0;font-size:16px;color:var(--muted)}
+.lnot{margin-top:36px}
+.flabel{display:block;margin:36px 0 10px;font:12px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+.pwrow{display:flex;border:1px solid var(--line);border-radius:2px;background:var(--raise);transition:border-color .15s}
+.pwrow:hover{border-color:var(--muted)}
+.pwrow:focus-within{outline:2px solid var(--brass);outline-offset:3px}
+.pwrow.err{border-color:var(--brass)}
+.pwrow.dis{opacity:.55}
+.pwrow input{flex:1;min-width:0;height:50px;padding:0 16px;border:0;background:none;color:var(--fg);font:16px var(--sans);outline:none}
+.pwrow input::placeholder{color:var(--muted)}
+.eye{display:inline-flex;align-items:center;gap:6px;min-width:80px;padding:0 14px;border:0;border-left:1px solid var(--line);background:none;color:var(--muted);font:13px var(--sans);cursor:pointer}
+.eye:hover{color:var(--fg)}
+.dev .eye:focus-visible{outline-offset:-3px}
+.fmsg{min-height:21px;margin:10px 0 0;font-size:13px;color:var(--brass)}
+.wide{width:100%;margin-top:14px}
+.fnote{margin:14px 0 0;font-size:12px;color:var(--muted);text-align:center}
+.spin{width:14px;height:14px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.kb{flex:none;height:291px;display:flex;align-items:center;justify-content:center;background:#2A2B2F;color:#8A8F98;font:12px system-ui,'Microsoft YaHei',sans-serif;border-top:1px solid #3A3B40}
+@container dev (max-width:900px){.links,.kbd{display:none}.menub{display:inline-flex}.mmenu{display:block}.tools{margin-left:auto}}
+@container dev (max-width:600px){.wrap{padding:0 20px}.ib{width:44px;height:44px}.login{padding:48px 20px}.lt{font-size:46px}.lnot{margin-top:28px}.notice{padding:16px}}
+.pt{position:fixed;left:16px;bottom:16px;z-index:999;width:272px;background:#17181A;color:#E4E4E7;border:1px solid #3A3B40;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:12px/1.4 system-ui,'Segoe UI','Microsoft YaHei',sans-serif}
+.pt-h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 12px}
+.pt-h b{font-size:11px;font-weight:600;letter-spacing:.08em;color:#A1A1AA}
+.pt-x{background:none;border:0;color:#A1A1AA;font:12px system-ui,'Microsoft YaHei',sans-serif;cursor:pointer;padding:4px 6px}
+.pt-b{border-top:1px solid #2C2D31;padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 80px);overflow:auto}
+.pt-l{font-size:10px;letter-spacing:.06em;color:#8A8F98;margin-bottom:5px}
+.pt-g{display:flex;flex-wrap:wrap;gap:4px}
+.pt-g a,.pt-g button{font:12px/1.2 system-ui,'Microsoft YaHei',sans-serif;color:#D4D4D8;background:#232428;border:1px solid #35363B;border-radius:5px;padding:5px 8px;cursor:pointer;text-decoration:none}
+.pt-g a:hover,.pt-g button:hover{border-color:#5B5D66}
+.pt-g .on{background:#2F6FEB;border-color:#2F6FEB;color:#fff}
+.pt-n{margin:0;font-size:11px;line-height:1.55;color:#8A8F98}
+.pt :focus-visible{outline:2px solid #2F6FEB;outline-offset:1px}
+</style>
+<style id="css-List">
+body{margin:0}
+.stage,.stage *{box-sizing:border-box}
+.stage{height:100vh;display:flex;align-items:center;justify-content:center;background:#232427}
+.dev{position:relative;width:100%;height:100vh;overflow:hidden;display:flex;flex-direction:column;container:dev/inline-size;background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;--serif:'Newsreader','Noto Serif SC','Songti SC',serif;--sans:'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+.phone .dev{width:390px;height:min(844px,calc(100vh - 48px));outline:1px solid #4A4B50}
+.dark{--bg:#0B0D11;--raise:#12151B;--art:#0F1217;--fg:#ECE9E2;--muted:#9A9993;--line:rgba(236,233,226,.13);--brass:#CDAE74;--on-brass:#16120A;color-scheme:dark}
+.light{--bg:#F1F2EF;--raise:#FFFFFF;--art:#E5E7E3;--fg:#101215;--muted:#55585D;--line:rgba(16,18,21,.14);--brass:#7A5A1A;--on-brass:#FFFFFF;color-scheme:light}
+.sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 24px}
+.dev a{color:inherit}
+.dev :focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.serif{font-family:var(--serif);font-weight:500;letter-spacing:-.015em}
+.mono{font-family:var(--mono)}
+.nav{position:sticky;top:0;z-index:20;flex:none;background:var(--bg);border-bottom:1px solid var(--line)}
+.navin{height:64px;display:flex;align-items:center;gap:32px}
+.logo{font:500 26px/1 var(--serif);letter-spacing:-.015em;text-decoration:none}
+.logo em{color:var(--brass)}
+.links{display:flex;gap:26px;margin-left:auto;font-size:14px}
+.links a{text-decoration:none;color:var(--muted);padding:21px 0 20px;border-bottom:1px solid transparent}
+.links a:hover{color:var(--fg)}
+.links a.cur{color:var(--fg);border-bottom-color:var(--brass)}
+.tools{display:flex;align-items:center;gap:6px}
+.ib{width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid transparent;border-radius:2px;color:var(--fg);cursor:pointer}
+.ib:hover{border-color:var(--line)}
+.kbd{font:11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:4px 6px;margin-right:4px}
+.menub,.mmenu{display:none}
+.mmenu a{display:flex;align-items:center;min-height:52px;padding:0 24px;border-top:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:16px}
+.mmenu a.cur{color:var(--fg);text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:8px}
+.btn{min-height:50px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);border-radius:2px;background:none;color:var(--fg);font:500 15px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{border-color:var(--fg)}
+.btn.solid{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.solid:hover{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
+.tag{display:inline-block;font:11px/1 var(--mono);padding:4px 6px;border:1px solid var(--line);border-radius:3px;color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:2px;padding:2px;gap:2px}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:1px;background:none;color:var(--muted);font:14px var(--sans);cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--fg)}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.foot{flex:none;border-top:1px solid var(--line);padding:28px 0;font-size:12px;color:var(--muted)}
+.foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.spin{display:inline-block;width:14px;height:14px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lp{flex:1 0 auto}
+.ph{padding-top:72px;padding-bottom:40px}
+.ph h1{margin:0;font-size:64px;line-height:1.04}
+.intro{margin:16px 0 0;max-width:620px;font-size:17px;color:var(--muted)}
+.stats{margin:22px 0 0;font:12px/1.5 var(--mono);color:var(--muted)}
+.stats b{font-weight:500;color:var(--brass)}
+.tb{position:sticky;top:64px;z-index:15;flex:none;background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tbi{display:flex;flex-direction:column;gap:12px;padding-top:14px;padding-bottom:14px}
+.tr1,.tr2{display:flex;align-items:center;gap:16px}
+.sbox{position:relative;display:flex;align-items:center;width:380px;flex:none;height:44px;border:1px solid var(--line);border-radius:2px;background:var(--raise)}
+.sbox:focus-within{outline:2px solid var(--brass);outline-offset:3px}
+.sbox .si{position:absolute;left:14px;color:var(--muted);pointer-events:none}
+.sbox input{flex:1;min-width:0;height:100%;padding:0 40px;border:0;background:none;color:var(--fg);font:15px var(--sans);outline:none;-webkit-appearance:none}
+.sbox input::placeholder{color:var(--muted)}
+.sbox input::-webkit-search-cancel-button{display:none}
+.sx{position:absolute;right:3px;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--muted);cursor:pointer}
+.sx:hover{color:var(--fg)}
+.sbox .spin{position:absolute;right:14px;color:var(--muted)}
+.scope{font:11px/1.4 var(--mono);color:var(--muted)}
+.tseg{margin-left:auto}
+.fbtn{display:none}
+.chips{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;min-height:32px;padding:0 11px;border:1px solid var(--line);border-radius:3px;background:none;color:var(--muted);font:13px var(--sans);cursor:pointer}
+.chip:hover{color:var(--fg);border-color:var(--muted)}
+.chip.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.fstat{flex:none;display:flex;align-items:center;gap:12px;font-size:13px}
+.fstat b{font:500 13px var(--mono);color:var(--brass)}
+.lk{min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:2px;background:none;color:var(--fg);font:13px var(--sans);cursor:pointer}
+.lk:hover{border-color:var(--fg)}
+.lb{padding-top:8px;padding-bottom:72px}
+.batch{display:grid;grid-template-columns:220px minmax(0,760px);column-gap:56px;border-top:1px solid var(--line)}
+.batch:first-child{border-top:0}
+.bh{padding:30px 0}
+.bd{margin:0;font-size:28px;line-height:1.2}
+.bc{display:block;margin-top:8px;font:12px/1.5 var(--mono);color:var(--muted)}
+.it{padding:28px 0}
+.it+.it{border-top:1px solid var(--line)}
+.im{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--muted)}
+.im .tag{margin-right:4px}
+.itt{margin:12px 0 0;font-size:24px;line-height:1.32}
+.itt a{text-decoration:none;transition:color .15s}
+.itt a:hover{color:var(--brass)}
+.ite{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
+.its{margin:10px 0 0;font-size:15px;line-height:1.7;color:color-mix(in srgb,var(--fg) 84%,var(--bg));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.itf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--muted)}
+.itx{margin-left:auto;font-family:var(--mono)}
+.hl{background:color-mix(in srgb,var(--brass) 28%,transparent);color:var(--fg);border-radius:1px}
+.sk{background:var(--line);border-radius:2px;height:12px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.more{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-left:276px;padding-top:28px;border-top:1px solid var(--line);font:12px/1.5 var(--mono);color:var(--muted)}
+.nores{padding:34px 0 80px}
+.nores h3,.empty h2{margin:0;font-size:30px;line-height:1.2}
+.nores p,.empty p{margin:12px 0 24px;color:var(--muted)}
+.empty{padding:88px 0 120px;max-width:560px}
+.empty h2{font-size:36px}
+.empty .mono{font-size:12px;color:var(--muted)}
+.cline{flex:none;border-top:1px solid var(--line)}
+.cli{display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;padding-top:24px;padding-bottom:24px;font-size:13px;color:var(--muted)}
+.cli p{margin:0}
+.cli .mono{font-size:12px;color:var(--fg)}
+.ovl{position:absolute;inset:0;z-index:50;display:none;flex-direction:column;justify-content:flex-end}
+.scrim{position:absolute;inset:0;border:0;padding:0;background:rgba(5,6,8,.55);cursor:pointer}
+.sheet{position:relative;max-height:86%;overflow-y:auto;background:var(--raise);border-top:1px solid var(--line);padding:10px 20px 20px}
+.grab{display:block;width:36px;height:3px;margin:0 auto 6px;background:var(--line);border-radius:2px}
+.shh{display:flex;align-items:center;justify-content:space-between}
+.shh h2{margin:0;font-size:22px}
+.shl{margin:20px 0 10px;font:11px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:2px;background:none;color:var(--fg);font:14px var(--sans);cursor:pointer}
+.opt.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.sheet .chip{min-height:44px;padding:0 14px;font-size:14px}
+.shf{display:flex;gap:10px;margin-top:24px}
+.shf .btn{flex:1}
+@container dev (max-width:1279px){.scope{display:none}.batch{grid-template-columns:180px minmax(0,1fr);column-gap:40px}.more{margin-left:220px}}
+@container dev (max-width:900px){.links,.kbd{display:none}.menub{display:inline-flex}.mmenu{display:block}.tools{margin-left:auto}.tseg,.chips{display:none}.fbtn{display:inline-flex;min-height:44px;padding:0 16px}.sbox{flex:1;width:auto}.tr2{justify-content:space-between}.tr2:not(:has(.fstat)){display:none}.batch{grid-template-columns:minmax(0,1fr)}.bh{padding:28px 0 0}.bh .bd{display:inline}.bh .bc{display:inline;margin-left:8px}.more{margin-left:0}.ph{padding-top:48px;padding-bottom:28px}.ph h1{font-size:44px}.ovl{display:flex}}
+@container dev (max-width:600px){.wrap{padding-left:20px;padding-right:20px}.ib{width:44px;height:44px}.ph h1{font-size:40px}.intro{font-size:15px}.itt{font-size:20px}.it{padding:22px 0}.itx{margin-left:0}.tbi{padding-top:10px;padding-bottom:10px;gap:10px}.lk{min-height:44px}}
+.pt{position:fixed;left:16px;bottom:16px;z-index:999;width:272px;background:#17181A;color:#E4E4E7;border:1px solid #3A3B40;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:12px/1.4 system-ui,'Segoe UI','Microsoft YaHei',sans-serif}
+.pt-h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 12px}
+.pt-h b{font-size:11px;font-weight:600;letter-spacing:.08em;color:#A1A1AA}
+.pt-x{background:none;border:0;color:#A1A1AA;font:12px system-ui,'Microsoft YaHei',sans-serif;cursor:pointer;padding:4px 6px}
+.pt-b{border-top:1px solid #2C2D31;padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 80px);overflow:auto}
+.pt-l{font-size:10px;letter-spacing:.06em;color:#8A8F98;margin-bottom:5px}
+.pt-g{display:flex;flex-wrap:wrap;gap:4px}
+.pt-g a,.pt-g button{font:12px/1.2 system-ui,'Microsoft YaHei',sans-serif;color:#D4D4D8;background:#232428;border:1px solid #35363B;border-radius:5px;padding:5px 8px;cursor:pointer;text-decoration:none}
+.pt-g a:hover,.pt-g button:hover{border-color:#5B5D66}
+.pt-g .on{background:#2F6FEB;border-color:#2F6FEB;color:#fff}
+.pt-n{margin:0;font-size:11px;line-height:1.55;color:#8A8F98}
+.pt :focus-visible{outline:2px solid #2F6FEB;outline-offset:1px}
+</style>
+<style id="css-Article">
+body{margin:0}
+.stage,.stage *{box-sizing:border-box}
+.stage{height:100vh;display:flex;align-items:center;justify-content:center;background:#232427}
+.dev{position:relative;width:100%;height:100vh;overflow:hidden;display:flex;flex-direction:column;container:dev/inline-size;background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;--serif:'Newsreader','Noto Serif SC','Songti SC',serif;--sans:'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+.phone .dev{width:390px;height:min(844px,calc(100vh - 48px));outline:1px solid #4A4B50}
+.dark{--bg:#0B0D11;--raise:#12151B;--art:#0F1217;--fg:#ECE9E2;--muted:#9A9993;--line:rgba(236,233,226,.13);--brass:#CDAE74;--on-brass:#16120A;color-scheme:dark}
+.light{--bg:#F1F2EF;--raise:#FFFFFF;--art:#E5E7E3;--fg:#101215;--muted:#55585D;--line:rgba(16,18,21,.14);--brass:#7A5A1A;--on-brass:#FFFFFF;color-scheme:light}
+.sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 24px}
+.dev a{color:inherit}
+.dev :focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.serif{font-family:var(--serif);font-weight:500;letter-spacing:-.015em}
+.mono{font-family:var(--mono)}
+.nav{position:sticky;top:0;z-index:20;flex:none;background:var(--bg);border-bottom:1px solid var(--line)}
+.navin{height:64px;display:flex;align-items:center;gap:32px}
+.logo{font:500 26px/1 var(--serif);letter-spacing:-.015em;text-decoration:none}
+.logo em{color:var(--brass)}
+.links{display:flex;gap:26px;margin-left:auto;font-size:14px}
+.links a{text-decoration:none;color:var(--muted);padding:21px 0 20px;border-bottom:1px solid transparent}
+.links a:hover{color:var(--fg)}
+.links a.cur{color:var(--fg);border-bottom-color:var(--brass)}
+.tools{display:flex;align-items:center;gap:6px}
+.ib{width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid transparent;border-radius:2px;color:var(--fg);cursor:pointer}
+.ib:hover{border-color:var(--line)}
+.kbd{font:11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:4px 6px;margin-right:4px}
+.menub,.mmenu{display:none}
+.mmenu a{display:flex;align-items:center;min-height:52px;padding:0 24px;border-top:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:16px}
+.mmenu a.cur{color:var(--fg);text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:8px}
+.btn{min-height:50px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);border-radius:2px;background:none;color:var(--fg);font:500 15px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{border-color:var(--fg)}
+.btn.solid{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.solid:hover{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
+.tag{display:inline-block;font:11px/1 var(--mono);padding:4px 6px;border:1px solid var(--line);border-radius:3px;color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:2px;padding:2px;gap:2px}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:1px;background:none;color:var(--muted);font:14px var(--sans);cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--fg)}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.notice{margin:0;padding:18px 20px;border:1px solid var(--line);border-radius:2px;background:var(--raise)}
+.notice figcaption{font:11px/1 var(--mono);letter-spacing:.06em;color:var(--muted);margin-bottom:12px}
+.notice blockquote{margin:0;font-size:14px;line-height:1.85}
+.foot{flex:none;border-top:1px solid var(--line);padding:28px 0;font-size:12px;color:var(--muted)}
+.foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.fbar{flex:none;border-bottom:1px solid var(--line);background:var(--raise)}
+.fbar .wrap{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;min-height:46px;padding-top:8px;padding-bottom:8px;font-size:14px;text-align:center}
+.fbar span{color:var(--muted);font-size:13px}
+.ag{width:100%;max-width:1280px;margin:0 auto;padding:0 24px;flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,680px) minmax(0,1fr)}
+.ah{grid-column:2;grid-row:1;text-align:center;padding:52px 0 44px;border-bottom:1px solid var(--line)}
+.ab{grid-column:2;grid-row:2;padding-top:48px}
+.af{grid-column:2;grid-row:3;padding:56px 0 80px}
+.rail{grid-column:3;grid-row:2 / span 2;align-self:start;position:sticky;top:96px;width:240px;margin:48px 0 0 32px}
+.back{display:inline-flex;align-items:center;min-height:32px;font-size:14px;color:var(--muted);text-decoration:none}
+.dev .back:hover{color:var(--brass)}
+.akind{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:24px;font-size:13px;color:var(--muted)}
+.at{margin:18px 0 0;font-size:44px;line-height:1.18}
+.aen{margin:14px auto 0;max-width:600px;font:italic 400 19px/1.45 var(--serif);color:var(--muted);user-select:text}
+.xau{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:22px;text-align:left}
+.av{width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--art);border:1px solid var(--line);font:500 13px var(--mono);color:var(--muted)}
+.xn{font-weight:500;line-height:1.3}
+.xh{font:13px/1.3 var(--mono);color:var(--muted)}
+.xs{font:12px var(--mono);color:var(--muted);padding-left:14px;border-left:1px solid var(--line)}
+.ameta{margin:20px 0 0;font-size:14px;color:var(--muted)}
+.atags{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--muted)}
+.aact{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px;margin-top:30px}
+.prose{font-size:17px;line-height:1.85}
+.prose p{margin:0 0 1.25em}
+.prose h2{margin:2.2em 0 .7em;font:500 28px/1.3 var(--serif);letter-spacing:-.015em}
+.prose > h2:first-child{margin-top:0}
+.prose h3{margin:1.8em 0 .6em;font:500 21px/1.35 var(--serif);letter-spacing:-.015em}
+.prose ul,.prose ol{margin:0 0 1.25em;padding-left:1.4em}
+.prose li{margin:.35em 0}
+.prose li::marker{color:var(--muted)}
+.prose strong{font-weight:600}
+.prose blockquote{margin:1.8em 0;padding:2px 0 2px 22px;border-left:1px solid var(--fg)}
+.prose blockquote p{margin:0 0 .5em;font:italic 400 21px/1.55 var(--serif)}
+.prose cite{font-style:normal;font-size:13px;color:var(--muted)}
+.prose code{font:.84em var(--mono);padding:1px 5px;border:1px solid var(--line);border-radius:3px;background:var(--art)}
+.prose a{text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px}
+.prose a:hover{color:var(--brass);text-decoration-color:var(--brass)}
+.prose .btn{text-decoration:none}
+.math{font:.84em var(--mono);color:var(--muted);white-space:nowrap}
+.cb{margin:1.6em 0;border:1px solid var(--line);border-radius:3px;background:var(--art)}
+.cbh{display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 6px 0 14px;border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--muted)}
+.cpy{min-height:30px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:2px;background:none;color:var(--muted);font:12px var(--sans);cursor:pointer}
+.cpy:hover{color:var(--fg);border-color:var(--line)}
+.cb pre{margin:0;padding:16px;overflow-x:auto;font:13.5px/1.7 var(--mono);white-space:pre}
+.cb pre code{padding:0;border:0;background:none;font-size:inherit}
+.tw{margin:1.6em 0;overflow-x:auto}
+.prose table{width:100%;min-width:520px;border-collapse:collapse;font-size:14px;line-height:1.5}
+.prose th{text-align:left;font-weight:500;font-size:12px;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--fg)}
+.prose td{padding:11px 12px;border-bottom:1px solid var(--line)}
+.prose .n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.fig{margin:2em 0}
+.fig .img{background:var(--art);border:1px solid var(--line);border-radius:2px;padding:8px}
+.fig figcaption{margin-top:10px;font-size:13px;line-height:1.6;color:var(--muted);text-align:center}
+.broken{height:168px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed var(--line);border-radius:2px;color:var(--muted);font-size:13px}
+.callout{display:flex;gap:12px;align-items:flex-start;margin:0 0 36px;padding:16px 18px;border:1px solid var(--line);border-radius:2px;background:var(--raise);font-size:15px;line-height:1.7}
+.callout svg{flex:none;margin-top:4px;color:var(--muted)}
+.big{min-height:58px;padding:0 32px;font-size:17px}
+.plinks{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.pid{font-size:12px;color:var(--muted)}
+.post{padding:24px 0}
+.post+.post{border-top:1px solid var(--line)}
+.ph2{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.pn{font:13px var(--mono);color:var(--muted)}
+.seg.sm button{min-height:28px;padding:0 10px;font-size:12px}
+.post p{margin:0}
+.pdata{margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:3px;font:13px/1.7 var(--mono);color:var(--muted)}
+.af .notice{margin-bottom:20px}
+.ro{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;font-size:13px;color:var(--muted)}
+.pn2{display:grid;grid-template-columns:1fr 1fr;margin-top:56px;border-top:1px solid var(--line)}
+.pn2 a{display:flex;flex-direction:column;gap:8px;padding:22px 0;text-decoration:none}
+.pn2 a+a{border-left:1px solid var(--line);padding-left:24px;text-align:right}
+.pn2 a:first-child{padding-right:24px}
+.pn2 .mono{font-size:12px;color:var(--muted)}
+.pn2 .serif{font-size:18px;line-height:1.4;transition:color .15s}
+.pn2 a:hover .serif{color:var(--brass)}
+.rs{padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.rl{margin-bottom:12px;font:11px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+.toc{display:flex;flex-direction:column;border-left:1px solid var(--line)}
+.toc button{margin-left:-1px;padding:5px 0 5px 14px;text-align:left;background:none;border:0;border-left:1px solid transparent;font:13px/1.5 var(--sans);color:var(--muted);cursor:pointer}
+.toc button.l3{padding-left:28px}
+.toc button:hover{color:var(--fg)}
+.toc button.on{color:var(--fg);border-left-color:var(--brass)}
+.ri{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px 10px;margin:0 0 12px;font-size:13px}
+.ri dt{color:var(--muted)}
+.ri dd{margin:0}
+.rlink{font-size:13px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;word-break:break-all}
+.dev .rlink:hover{color:var(--brass)}
+.totop{min-height:32px;padding:0;background:none;border:0;font:13px var(--sans);color:var(--muted);cursor:pointer}
+.totop:hover{color:var(--fg)}
+.pillw{position:absolute;left:0;right:0;bottom:20px;z-index:30;display:none;justify-content:center;pointer-events:none}
+.pill{pointer-events:auto;min-height:48px;padding:0 22px;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--fg);color:var(--bg);font:500 14px var(--sans);cursor:pointer}
+.pill:hover{background:var(--brass);color:var(--on-brass)}
+.ovl{position:absolute;inset:0;z-index:50;display:none;flex-direction:column;justify-content:flex-end}
+.scrim{position:absolute;inset:0;border:0;padding:0;background:rgba(5,6,8,.55);cursor:pointer}
+.sheet{position:relative;max-height:86%;overflow-y:auto;background:var(--raise);border-top:1px solid var(--line);padding:10px 20px 24px}
+.grab{display:block;width:36px;height:3px;margin:0 auto 6px;background:var(--line);border-radius:2px}
+.shh{display:flex;align-items:center;justify-content:space-between}
+.shh h2{margin:0;font-size:22px}
+.shl{margin:20px 0 10px;font:11px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+.sheet .toc button{min-height:44px;font-size:15px}
+.sheet .seg{display:flex}
+.sheet .seg button{flex:1;min-height:42px}
+@container dev (max-width:1279px){.ag{grid-template-columns:minmax(0,680px) 240px;justify-content:center;column-gap:56px}.ah,.ab,.af{grid-column:1}.rail{grid-column:2;margin:48px 0 0}}
+@container dev (max-width:900px){.links,.kbd{display:none}.menub{display:inline-flex}.mmenu{display:block}.tools{margin-left:auto}.ag{grid-template-columns:minmax(0,1fr)}.rail,.hseg{display:none}.pillw,.ovl{display:flex}.af{padding-bottom:112px}.at{font-size:36px}}
+@container dev (max-width:600px){.wrap,.ag{padding-left:20px;padding-right:20px}.ib{width:44px;height:44px}.ah{padding:32px 0 32px}.at{font-size:29px}.aen{font-size:16px}.aact .btn{width:100%}.prose{font-size:16.5px}.prose h2{font-size:24px}.prose h3{font-size:19px}.seg.sm button{min-height:40px;padding:0 12px}.plinks .btn{flex:1 1 100%}.big{width:100%}.pn2{grid-template-columns:1fr}.pn2 a+a{border-left:0;border-top:1px solid var(--line);padding-left:0;text-align:left}.xs{border-left:0;padding-left:0;width:100%;text-align:center}}
+.pt{position:fixed;left:16px;bottom:16px;z-index:999;width:272px;background:#17181A;color:#E4E4E7;border:1px solid #3A3B40;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:12px/1.4 system-ui,'Segoe UI','Microsoft YaHei',sans-serif}
+.pt-h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 12px}
+.pt-h b{font-size:11px;font-weight:600;letter-spacing:.08em;color:#A1A1AA}
+.pt-x{background:none;border:0;color:#A1A1AA;font:12px system-ui,'Microsoft YaHei',sans-serif;cursor:pointer;padding:4px 6px}
+.pt-b{border-top:1px solid #2C2D31;padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 80px);overflow:auto}
+.pt-l{font-size:10px;letter-spacing:.06em;color:#8A8F98;margin-bottom:5px}
+.pt-g{display:flex;flex-wrap:wrap;gap:4px}
+.pt-g a,.pt-g button{font:12px/1.2 system-ui,'Microsoft YaHei',sans-serif;color:#D4D4D8;background:#232428;border:1px solid #35363B;border-radius:5px;padding:5px 8px;cursor:pointer;text-decoration:none}
+.pt-g a:hover,.pt-g button:hover{border-color:#5B5D66}
+.pt-g .on{background:#2F6FEB;border-color:#2F6FEB;color:#fff}
+.pt-n{margin:0;font-size:11px;line-height:1.55;color:#8A8F98}
+.pt :focus-visible{outline:2px solid #2F6FEB;outline-offset:1px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<template id="tpl-Main">
+<div class="stage {{stageCls}}">
+<div class="dev {{skin}}">
+<div class="sc" ref="{{scRef}}">
+<header class="nav" id="top">
+<div class="wrap navin">
+<a class="logo" href="#top">Duo<em>Le</em></a>
+<nav class="links" aria-label="主导航"><a href="#top">博客</a><a href="#top">English</a><a href="#top">合集</a><a href="#top">项目</a><a href="#top">简历</a><a class="cur" href="#top" aria-current="page">好文共享</a></nav>
+<div class="tools">
+<button class="ib" type="button" aria-label="搜索全站"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg></button>
+<span class="kbd">Ctrl K</span>
+<button class="ib" type="button" aria-label="切换主题" onClick="{{toggleSkin}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg></button>
+<button class="ib menub" type="button" aria-label="打开菜单" aria-expanded="{{menu}}" onClick="{{toggleMenu}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+</div>
+</div>
+<sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+<nav class="mmenu" aria-label="菜单"><a href="#top">博客</a><a href="#top">English</a><a href="#top">合集</a><a href="#top">项目</a><a href="#top">简历</a><a class="cur" href="#top" aria-current="page">好文共享</a></nav>
+</sc-if>
+</header>
+<main class="login {{kbCls}}">
+<div class="lcol">
+<p class="eyebrow">私人阅读区 · 需要密码</p>
+<h1 class="serif lt">好文共享</h1>
+<p class="lsub">每 3 天收录一批 AI 技术好文</p>
+<figure class="notice lnot">
+<figcaption>版权说明</figcaption>
+<blockquote>这里收录的文章转载自外部网站，版权归原作者和原发布平台所有。由于存在版权风险，本栏目仅供博主个人学习使用，不对外公开。每篇文章都附有原文链接，请优先阅读和支持原作者。如果你是作者并希望删除，请联系博主。</blockquote>
+</figure>
+<form onSubmit="{{submit}}">
+<label class="flabel" for="pw">访问密码</label>
+<div class="pwrow {{rowCls}}">
+<input id="pw" ref="{{pwRef}}" type="{{pwType}}" value="{{pwd}}" onChange="{{onPwd}}" placeholder="输入密码" disabled="{{inDis}}" aria-invalid="{{err}}" aria-describedby="pwmsg">
+<button type="button" class="eye" onClick="{{toggleShow}}" aria-label="{{eyeLabel}}" disabled="{{inDis}}">
+<sc-if value="{{show}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle><path d="M4 4l16 16"></path></svg><span>隐藏</span></sc-if>
+<sc-if value="{{hidden}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><span>显示</span></sc-if>
+</button>
+</div>
+<p id="pwmsg" class="fmsg" aria-live="polite">{{msg}}</p>
+<button class="btn solid wide" type="submit" disabled="{{btnDis}}">
+<sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><span class="spin" aria-hidden="true"></span><span>正在验证…</span></sc-if>
+<sc-if value="{{notLoading}}" hint-placeholder-val="{{ true }}"><span>进入</span></sc-if>
+</button>
+<p class="fnote">登录后 30 天内无需再次输入</p>
+</form>
+</div>
+</main>
+<footer class="foot"><div class="wrap"><span>© 2026 DuoLe</span><span>好文共享 · 私人阅读区</span></div></footer>
+</div>
+<sc-if value="{{kbShow}}" hint-placeholder-val="{{ false }}"><div class="kb" aria-hidden="true">系统键盘（模拟，高 291px）</div></sc-if>
+</div>
+<aside class="pt" aria-label="原型状态切换器">
+<div class="pt-h"><b>原型状态切换器</b><button class="pt-x" type="button" onClick="{{togglePt}}">{{ptLabel}}</button></div>
+<sc-if value="{{pt}}" hint-placeholder-val="{{ true }}">
+<div class="pt-b">
+<div><div class="pt-l">页面</div><div class="pt-g"><a class="on" href="Main.dc.html">1 密码页</a><a href="List.dc.html">2 列表页</a><a href="Article.dc.html">3 好文页</a></div></div>
+<div><div class="pt-l">状态</div><div class="pt-g"><sc-for list="{{states}}" as="s" hint-placeholder-count="4"><button type="button" class="{{s.cls}}" onClick="{{s.pick}}">{{s.label}}</button></sc-for></div></div>
+<div><div class="pt-l">主题</div><div class="pt-g"><button type="button" class="{{darkCls}}" onClick="{{setDark}}">深色（默认）</button><button type="button" class="{{lightCls}}" onClick="{{setLight}}">浅色</button></div></div>
+<div><div class="pt-l">宽度</div><div class="pt-g"><button type="button" class="{{deskCls}}" onClick="{{setDesk}}">桌面</button><button type="button" class="{{phoneCls}}" onClick="{{setPhone}}">手机 390</button></div></div>
+<div><div class="pt-l">手机交互</div><div class="pt-g"><button type="button" class="{{kbCls2}}" onClick="{{toggleKb}}">模拟键盘弹起</button><button type="button" class="{{menuCls}}" onClick="{{openMenu}}">展开导航菜单</button></div></div>
+<p class="pt-n">提交会走一遍“提交中 → 密码错误”，连续错 5 次进入“尝试过频”。主题和宽度在三个页面间共用。</p>
+</div>
+</sc-if>
+</aside>
+</div>
+</template>
+<template id="tpl-List">
+<div class="stage {{stageCls}}">
+<div class="dev {{skin}}">
+<div class="sc">
+<header class="nav" id="top">
+<div class="wrap navin">
+<a class="logo" href="#top">Duo<em>Le</em></a>
+<nav class="links" aria-label="主导航"><a href="#top">博客</a><a href="#top">English</a><a href="#top">合集</a><a href="#top">项目</a><a href="#top">简历</a><a class="cur" href="#top" aria-current="page">好文共享</a></nav>
+<div class="tools">
+<button class="ib" type="button" aria-label="搜索全站"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg></button>
+<span class="kbd">Ctrl K</span>
+<button class="ib" type="button" aria-label="切换主题" onClick="{{toggleSkin}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg></button>
+<button class="ib menub" type="button" aria-label="打开菜单" aria-expanded="{{menu}}" onClick="{{toggleMenu}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+</div>
+</div>
+<sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+<nav class="mmenu" aria-label="菜单"><a href="#top">博客</a><a href="#top">English</a><a href="#top">合集</a><a href="#top">项目</a><a href="#top">简历</a><a class="cur" href="#top" aria-current="page">好文共享</a></nav>
+</sc-if>
+</header>
+<main class="lp">
+<section class="wrap ph">
+<h1 class="serif">好文共享</h1>
+<p class="intro">每 3 天自动收录一批 AI 技术好文，英文文章附中文全文翻译。</p>
+<p class="stats">共 <b>{{total}}</b> 篇 · {{statRest}}</p>
+</section>
+<sc-if value="{{notEmpty}}" hint-placeholder-val="{{ true }}">
+<div class="tb">
+<div class="wrap tbi">
+<div class="tr1">
+<div class="sbox">
+<svg class="si" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
+<input type="search" aria-label="搜索好文共享" placeholder="{{ph}}" value="{{q}}" onChange="{{onQ}}" disabled="{{isLoading}}">
+<sc-if value="{{hasQ}}" hint-placeholder-val="{{ false }}"><button class="sx" type="button" aria-label="清空搜索" onClick="{{clearQ}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
+<sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}"><span class="spin" aria-hidden="true"></span></sc-if>
+</div>
+<span class="scope">只搜本栏目 · 全站搜索请用 Ctrl K</span>
+<div class="seg tseg" role="group" aria-label="来源类型"><sc-for list="{{typeOpts}}" as="o" hint-placeholder-count="6"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+<button class="btn fbtn" type="button" onClick="{{openSheet}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg><span>{{fbtnLabel}}</span></button>
+</div>
+<div class="tr2">
+<div class="chips" role="group" aria-label="标签"><sc-for list="{{tagOpts}}" as="o" hint-placeholder-count="10"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+<sc-if value="{{filtering}}" hint-placeholder-val="{{ false }}"><div class="fstat" aria-live="polite"><span>已筛选 · <b>{{count}}</b> 篇</span><button class="lk" type="button" onClick="{{clearAll}}">清除</button></div></sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+<div class="wrap lb">
+<sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{skGroups}}" as="sg" hint-placeholder-count="2">
+<section class="batch" aria-busy="true" aria-label="正在加载">
+<header class="bh"><div class="sk" style="width: 130px; height: 24px"></div><div class="sk" style="width: 60px; margin-top: 12px"></div></header>
+<div class="bl">
+<sc-for list="{{sg.rows}}" as="r" hint-placeholder-count="3">
+<div class="it"><div class="sk" style="width: 38%"></div><div class="sk" style="width: 84%; height: 20px; margin-top: 16px"></div><div class="sk" style="width: 52%; height: 20px; margin-top: 8px"></div><div class="sk" style="width: 96%; margin-top: 16px"></div><div class="sk" style="width: 72%; margin-top: 8px"></div></div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</sc-if>
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+<div class="empty">
+<h2 class="serif">还没有好文</h2>
+<p>下一批将在 3 天内收录。</p>
+<span class="mono">下一批预计 12 月 10 日</span>
+</div>
+</sc-if>
+<sc-if value="{{showGroups}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{groups}}" as="grp" hint-placeholder-count="3">
+<section class="batch">
+<header class="bh"><h2 class="serif bd">{{grp.label}}</h2><span class="bc">· {{grp.count}} 篇</span></header>
+<div class="bl">
+<sc-for list="{{grp.items}}" as="it" hint-placeholder-count="4">
+<article class="it">
+<div class="im"><span class="tag">{{it.k}}</span><span>{{it.src}}</span><span aria-hidden="true">·</span><span>{{it.a}}</span><span aria-hidden="true">·</span><span>{{it.d}}</span></div>
+<h3 class="serif itt"><a href="Article.dc.html"><sc-for list="{{it.tSeg}}" as="p" hint-placeholder-count="1"><span class="{{p.c}}">{{p.t}}</span></sc-for></a></h3>
+<sc-if value="{{it.hasEn}}" hint-placeholder-val="{{ true }}"><p class="ite" lang="en"><sc-for list="{{it.eSeg}}" as="p" hint-placeholder-count="1"><span class="{{p.c}}">{{p.t}}</span></sc-for></p></sc-if>
+<p class="its"><sc-for list="{{it.sSeg}}" as="p" hint-placeholder-count="1"><span class="{{p.c}}">{{p.t}}</span></sc-for></p>
+<div class="itf"><sc-for list="{{it.tags}}" as="tg" hint-placeholder-count="2"><span>{{tg.t}}</span></sc-for><sc-if value="{{it.isX}}" hint-placeholder-val="{{ false }}"><span class="itx">{{it.xLine}}</span></sc-if></div>
+</article>
+</sc-for>
+</div>
+</section>
+</sc-for>
+<div class="more"><button class="btn" type="button" onClick="{{loadMore}}">显示更早的批次</button><span>{{moreNote}}</span></div>
+</sc-if>
+<sc-if value="{{showResults}}" hint-placeholder-val="{{ false }}">
+<section class="batch">
+<header class="bh"><h2 class="serif bd">{{resTitle}}</h2><span class="bc">{{resSub}}</span></header>
+<div class="bl">
+<sc-if value="{{hasResults}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{results}}" as="it" hint-placeholder-count="3">
+<article class="it">
+<div class="im"><span class="tag">{{it.k}}</span><span>{{it.src}}</span><span aria-hidden="true">·</span><span>{{it.a}}</span><span aria-hidden="true">·</span><span>{{it.d}}</span></div>
+<h3 class="serif itt"><a href="Article.dc.html"><sc-for list="{{it.tSeg}}" as="p" hint-placeholder-count="1"><span class="{{p.c}}">{{p.t}}</span></sc-for></a></h3>
+<sc-if value="{{it.hasEn}}" hint-placeholder-val="{{ true }}"><p class="ite" lang="en"><sc-for list="{{it.eSeg}}" as="p" hint-placeholder-count="1"><span class="{{p.c}}">{{p.t}}</span></sc-for></p></sc-if>
+<p class="its"><sc-for list="{{it.sSeg}}" as="p" hint-placeholder-count="1"><span class="{{p.c}}">{{p.t}}</span></sc-for></p>
+<div class="itf"><sc-for list="{{it.tags}}" as="tg" hint-placeholder-count="2"><span>{{tg.t}}</span></sc-for><sc-if value="{{it.isX}}" hint-placeholder-val="{{ false }}"><span class="itx">{{it.xLine}}</span></sc-if></div>
+</article>
+</sc-for>
+</sc-if>
+<sc-if value="{{noResults}}" hint-placeholder-val="{{ false }}">
+<div class="nores">
+<h3 class="serif">没有找到相关好文</h3>
+<p>换个关键词试试，或者清除筛选条件，在全部 6 个月的好文里查找。</p>
+<button class="btn" type="button" onClick="{{clearAll}}">清除搜索和筛选</button>
+</div>
+</sc-if>
+</div>
+</section>
+</sc-if>
+</div>
+<section class="cline"><div class="wrap cli"><p>本栏目文章转载自外部网站，每篇都附有原文链接；如果你是作者并希望删除，请联系博主。</p><p class="mono">版权归原作者所有，仅供个人学习</p></div></section>
+</main>
+<footer class="foot"><div class="wrap"><span>© 2026 DuoLe</span><span>好文共享 · 私人阅读区</span></div></footer>
+</div>
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+<div class="ovl">
+<button class="scrim" type="button" aria-label="关闭筛选面板" onClick="{{closeSheet}}"></button>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="筛选">
+<span class="grab" aria-hidden="true"></span>
+<div class="shh"><h2 class="serif">筛选</h2><button class="ib" type="button" aria-label="关闭" onClick="{{closeSheet}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div class="shl">来源类型</div>
+<div class="opts"><sc-for list="{{typeOpts}}" as="o" hint-placeholder-count="6"><button type="button" class="{{o.ocls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+<div class="shl">标签（可多选）</div>
+<div class="opts"><sc-for list="{{tagOpts}}" as="o" hint-placeholder-count="10"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+<div class="shf"><button class="btn" type="button" onClick="{{clearAll}}">清除</button><button class="btn solid" type="button" onClick="{{closeSheet}}">{{applyLabel}}</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+<aside class="pt" aria-label="原型状态切换器">
+<div class="pt-h"><b>原型状态切换器</b><button class="pt-x" type="button" onClick="{{togglePt}}">{{ptLabel}}</button></div>
+<sc-if value="{{pt}}" hint-placeholder-val="{{ true }}">
+<div class="pt-b">
+<div><div class="pt-l">页面</div><div class="pt-g"><a href="Main.dc.html">1 密码页</a><a class="on" href="List.dc.html">2 列表页</a><a href="Article.dc.html">3 好文页</a></div></div>
+<div><div class="pt-l">状态</div><div class="pt-g"><sc-for list="{{states}}" as="s" hint-placeholder-count="6"><button type="button" class="{{s.cls}}" onClick="{{s.pick}}">{{s.label}}</button></sc-for></div></div>
+<div><div class="pt-l">主题</div><div class="pt-g"><button type="button" class="{{darkCls}}" onClick="{{setDark}}">深色（默认）</button><button type="button" class="{{lightCls}}" onClick="{{setLight}}">浅色</button></div></div>
+<div><div class="pt-l">宽度</div><div class="pt-g"><button type="button" class="{{deskCls}}" onClick="{{setDesk}}">桌面</button><button type="button" class="{{phoneCls}}" onClick="{{setPhone}}">手机 390</button></div></div>
+<div><div class="pt-l">手机交互</div><div class="pt-g"><button type="button" class="{{sheetCls}}" onClick="{{openSheetPt}}">打开筛选面板</button><button type="button" class="{{menuCls}}" onClick="{{openMenu}}">展开导航菜单</button></div></div>
+<p class="pt-n">搜索框、来源类型和标签都可以直接操作；标题点进去是好文页。每个批次只写了 4–6 条示例，标题仍按 30 篇显示。</p>
+</div>
+</sc-if>
+</aside>
+</div>
+</template>
+<template id="tpl-Article">
+<div class="stage {{stageCls}}">
+<div class="dev {{skin}}">
+<div class="sc" ref="{{scRef}}" onScroll="{{onScroll}}">
+<header class="nav" id="top">
+<div class="wrap navin">
+<a class="logo" href="#top">Duo<em>Le</em></a>
+<nav class="links" aria-label="主导航"><a href="#top">博客</a><a href="#top">English</a><a href="#top">合集</a><a href="#top">项目</a><a href="#top">简历</a><a class="cur" href="List.dc.html" aria-current="page">好文共享</a></nav>
+<div class="tools">
+<button class="ib" type="button" aria-label="搜索全站"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg></button>
+<span class="kbd">Ctrl K</span>
+<button class="ib" type="button" aria-label="切换主题" onClick="{{toggleSkin}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg></button>
+<button class="ib menub" type="button" aria-label="打开菜单" aria-expanded="{{menu}}" onClick="{{toggleMenu}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+</div>
+</div>
+<sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+<nav class="mmenu" aria-label="菜单"><a href="#top">博客</a><a href="#top">English</a><a href="#top">合集</a><a href="#top">项目</a><a href="#top">简历</a><a class="cur" href="List.dc.html" aria-current="page">好文共享</a></nav>
+</sc-if>
+</header>
+<sc-if value="{{failed}}" hint-placeholder-val="{{ false }}">
+<div class="fbar" role="status"><div class="wrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.2v.3"></path></svg><strong style="font-weight: 500">翻译失败，仅显示原文</strong><span>翻译服务这次没有返回结果，下一批收录时会自动重试</span></div></div>
+</sc-if>
+<div class="ag">
+<header class="ah">
+<a class="back" href="List.dc.html">← 好文共享</a>
+<div class="akind"><span class="tag">{{h.kind}}</span><span>{{h.st}}</span></div>
+<h1 class="serif at" lang="{{hLang}}">{{h.t}}</h1>
+<sc-if value="{{hasEn}}" hint-placeholder-val="{{ true }}"><p class="aen" lang="en">{{h.en}}</p></sc-if>
+<sc-if value="{{isX}}" hint-placeholder-val="{{ false }}">
+<div class="xau"><span class="av" aria-hidden="true">KM</span><div><div class="xn">Kaito Mori</div><div class="xh">@kaito_builds</div></div><div class="xs">2.1k 赞 · 340 转推 · 86 回复</div></div>
+</sc-if>
+<p class="ameta">{{meta}}</p>
+<div class="atags"><sc-for list="{{tags}}" as="tg" hint-placeholder-count="2"><span>{{tg.t}}</span></sc-for></div>
+<div class="aact">
+<a class="btn solid" href="{{h.url}}" target="_blank" rel="noopener noreferrer">阅读原文 ↗</a>
+<sc-if value="{{hasLang}}" hint-placeholder-val="{{ true }}"><div class="seg hseg" role="group" aria-label="正文语言"><button type="button" class="{{zhCls}}" aria-pressed="{{isZh}}" onClick="{{setZh}}">中文</button><button type="button" class="{{enCls}}" aria-pressed="{{isEn}}" onClick="{{setEn}}">English</button></div></sc-if>
+</div>
+</header>
+<div class="ab prose">
+<sc-if value="{{v1zh}}" hint-placeholder-val="{{ true }}">
+<p>过去半年，我们为内部的 Agent 平台做了三轮模型选型。每一轮，排行榜上的“工具调用成功率”都给出了清晰的赢家，可上线之后的表现总和排名对不上。这篇文章记录了我们怎样把这个指标拆开，以及拆开之后看到了什么。</p>
+<h2 id="z1" data-toc="1">一个数字掩盖了什么</h2>
+<p>成功率的定义很简单：任务结束时，目标状态是否达成。问题在于，它把三种完全不同的能力压成了一个比特：</p>
+<ul>
+<li><strong>规划</strong>：能否选对工具，并按合理的顺序调用；</li>
+<li><strong>参数填充</strong>：能否从上下文里准确取出参数，比如 <code>user_id</code> 和日期范围；</li>
+<li><strong>错误恢复</strong>：工具返回错误之后，能否读懂错误信息并调整下一步。</li>
+</ul>
+<p>两个成功率都是 78% 的模型，可能一个几乎不犯错，另一个经常犯错但总能补救。对用户来说，后者意味着更长的等待和更多的 token 开销。</p>
+<h2 id="z2" data-toc="1">把轨迹拆成三段</h2>
+<p>我们从生产日志里抽取了 1,200 条完整轨迹，平均每条包含 9.4 次工具调用。对每一次调用，评测脚本记录三件事：</p>
+<ol>
+<li>这次调用是否在“参考计划”之内（允许顺序不同）；</li>
+<li>参数是否通过 schema 校验，并且与参考值一致；</li>
+<li>如果上一次调用失败，这一次是否针对错误做了修正。</li>
+</ol>
+<h3 id="z2a" data-toc="1">恢复率怎么算</h3>
+<p>我们把恢复率定义为 <span class="math">$R = n_{fix} / n_{err}$</span>，也就是出错之后、下一步就修正成功的比例。连续两次犯同一个错误，记为一次失败的恢复。</p>
+<div class="cb"><div class="cbh"><span>python</span><button class="cpy" type="button" onClick="{{copyPy}}">{{cpPy}}</button></div><pre><code>{{codePy}}</code></pre></div>
+<h2 id="z3" data-toc="1">结果</h2>
+<p>三个候选模型在同一批轨迹上的表现如下：</p>
+<div class="tw"><table>
+<thead><tr><th>模型</th><th class="n">成功率</th><th class="n">参数准确率</th><th class="n">恢复率</th><th class="n">平均调用次数</th></tr></thead>
+<tbody>
+<tr><td>模型 A</td><td class="n">78.2%</td><td class="n">96.1%</td><td class="n">71.4%</td><td class="n">8.7</td></tr>
+<tr><td>模型 B</td><td class="n">77.9%</td><td class="n">88.3%</td><td class="n">24.6%</td><td class="n">11.2</td></tr>
+<tr><td>模型 C</td><td class="n">69.5%</td><td class="n">93.7%</td><td class="n">58.0%</td><td class="n">9.1</td></tr>
+</tbody>
+</table></div>
+<figure class="fig">
+<div class="img"><svg viewBox="0 0 680 250" width="100%" role="img" aria-label="条形图：错误恢复率，模型 A 71.4%，模型 B 24.6%，模型 C 58.0%" style="display: block"><text x="28" y="40" style="font: 12px var(--mono); fill: var(--muted)">错误恢复率（%）</text><path d="M120 60V210M240 60V210M360 60V210M480 60V210M600 60V210" style="stroke: var(--line)"></path><text x="114" y="232" style="font: 11px var(--mono); fill: var(--muted)">0</text><text x="232" y="232" style="font: 11px var(--mono); fill: var(--muted)">25</text><text x="352" y="232" style="font: 11px var(--mono); fill: var(--muted)">50</text><text x="472" y="232" style="font: 11px var(--mono); fill: var(--muted)">75</text><text x="588" y="232" style="font: 11px var(--mono); fill: var(--muted)">100</text><text x="28" y="91" style="font: 13px var(--sans); fill: var(--fg)">模型 A</text><text x="28" y="141" style="font: 13px var(--sans); fill: var(--fg)">模型 B</text><text x="28" y="191" style="font: 13px var(--sans); fill: var(--fg)">模型 C</text><rect x="120" y="74" width="343" height="24" style="fill: var(--fg)"></rect><rect x="120" y="124" width="118" height="24" style="fill: var(--muted)"></rect><rect x="120" y="174" width="278" height="24" style="fill: var(--fg); opacity: .55"></rect><text x="471" y="91" style="font: 12px var(--mono); fill: var(--fg)">71.4</text><text x="246" y="141" style="font: 12px var(--mono); fill: var(--fg)">24.6</text><text x="406" y="191" style="font: 12px var(--mono); fill: var(--fg)">58.0</text></svg></div>
+<figcaption>图 1：三个模型在 1,200 条轨迹上的错误恢复率。成功率几乎相同的 A 与 B，恢复率相差约 2.9 倍。</figcaption>
+</figure>
+<p>模型 B 的参数准确率明显偏低，又很少能从参数错误中恢复，于是靠“多试几次”撑起了成功率：它的平均调用次数比 A 多出近 30%。</p>
+<figure class="fig"><div class="broken" role="img" aria-label="图片无法加载"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1"></rect><path d="M3.5 15l5-4.5 4 3.5 3-2.5 4.5 4M4 4l16 16"></path></svg><span>图片无法加载</span></div><figcaption>图 2：按工具类型划分的错误分布</figcaption></figure>
+<h2 id="z4" data-toc="1">对评测设计的启示</h2>
+<blockquote><p>如果只能报告一个数字，至少先把它拆成三个。</p><cite>—— 我们内部评审时最常说的一句话</cite></blockquote>
+<p>现在的做法是：排行榜仍然展示成功率，但旁边固定附上恢复率和平均调用次数，任何一项退步超过 5% 都需要人工复核。完整的评测脚本已经在<a href="https://example.com/halcyon/tool-eval" target="_blank" rel="noopener noreferrer">我们的代码仓库</a>开源。</p>
+<h2 id="z5" data-toc="1">局限</h2>
+<p>这套方法依赖人工标注的参考计划，覆盖不到所有合理的路径。我们估计约有 6% 的轨迹因此被误判，下一步会尝试为每个任务准备多条参考计划。</p>
+</sc-if>
+<sc-if value="{{v1en}}" hint-placeholder-val="{{ false }}">
+<div lang="en">
+<p>Over the past six months we ran three rounds of model selection for our internal agent platform. Each time, the leaderboard’s “tool-call success rate” named a clear winner, and each time production behavior failed to match the ranking. This post covers how we took that metric apart and what we found inside.</p>
+<h2 id="e1" data-toc="1">What a single number hides</h2>
+<p>Success rate is simple: did the task end in the target state? The trouble is that it compresses three very different abilities into one bit:</p>
+<ul>
+<li><strong>Planning</strong>: choosing the right tools and calling them in a sensible order;</li>
+<li><strong>Argument filling</strong>: pulling the right values out of context, such as <code>user_id</code> or a date range;</li>
+<li><strong>Error recovery</strong>: reading an error returned by a tool and adjusting the next step.</li>
+</ul>
+<p>Two models at 78% success can be completely different: one rarely makes mistakes, the other makes many but usually recovers. For users, the second means longer waits and more tokens spent.</p>
+<h2 id="e2" data-toc="1">Splitting traces into three stages</h2>
+<p>We sampled 1,200 complete traces from production logs, averaging 9.4 tool calls each. For every call, the eval script records three things:</p>
+<ol>
+<li>whether the call appears in the reference plan (order may differ);</li>
+<li>whether its arguments pass schema validation and match the reference values;</li>
+<li>if the previous call failed, whether this call corrects the error.</li>
+</ol>
+<h3 id="e2a" data-toc="1">Defining recovery rate</h3>
+<p>We define recovery rate as <span class="math">$R = n_{fix} / n_{err}$</span>: the share of errors corrected on the very next step. Repeating the same mistake twice counts as one failed recovery.</p>
+<div class="cb"><div class="cbh"><span>python</span><button class="cpy" type="button" onClick="{{copyPy}}">{{cpPyEn}}</button></div><pre><code>{{codePy}}</code></pre></div>
+<h2 id="e3" data-toc="1">Results</h2>
+<p>Here is how the three candidate models performed on the same set of traces:</p>
+<div class="tw"><table>
+<thead><tr><th>Model</th><th class="n">Success</th><th class="n">Arg. accuracy</th><th class="n">Recovery</th><th class="n">Avg. calls</th></tr></thead>
+<tbody>
+<tr><td>Model A</td><td class="n">78.2%</td><td class="n">96.1%</td><td class="n">71.4%</td><td class="n">8.7</td></tr>
+<tr><td>Model B</td><td class="n">77.9%</td><td class="n">88.3%</td><td class="n">24.6%</td><td class="n">11.2</td></tr>
+<tr><td>Model C</td><td class="n">69.5%</td><td class="n">93.7%</td><td class="n">58.0%</td><td class="n">9.1</td></tr>
+</tbody>
+</table></div>
+<figure class="fig">
+<div class="img"><svg viewBox="0 0 680 250" width="100%" role="img" aria-label="Bar chart: error recovery rate, Model A 71.4%, Model B 24.6%, Model C 58.0%" style="display: block"><text x="28" y="40" style="font: 12px var(--mono); fill: var(--muted)">Error recovery rate (%)</text><path d="M120 60V210M240 60V210M360 60V210M480 60V210M600 60V210" style="stroke: var(--line)"></path><text x="114" y="232" style="font: 11px var(--mono); fill: var(--muted)">0</text><text x="232" y="232" style="font: 11px var(--mono); fill: var(--muted)">25</text><text x="352" y="232" style="font: 11px var(--mono); fill: var(--muted)">50</text><text x="472" y="232" style="font: 11px var(--mono); fill: var(--muted)">75</text><text x="588" y="232" style="font: 11px var(--mono); fill: var(--muted)">100</text><text x="28" y="91" style="font: 13px var(--sans); fill: var(--fg)">Model A</text><text x="28" y="141" style="font: 13px var(--sans); fill: var(--fg)">Model B</text><text x="28" y="191" style="font: 13px var(--sans); fill: var(--fg)">Model C</text><rect x="120" y="74" width="343" height="24" style="fill: var(--fg)"></rect><rect x="120" y="124" width="118" height="24" style="fill: var(--muted)"></rect><rect x="120" y="174" width="278" height="24" style="fill: var(--fg); opacity: .55"></rect><text x="471" y="91" style="font: 12px var(--mono); fill: var(--fg)">71.4</text><text x="246" y="141" style="font: 12px var(--mono); fill: var(--fg)">24.6</text><text x="406" y="191" style="font: 12px var(--mono); fill: var(--fg)">58.0</text></svg></div>
+<figcaption>Figure 1: Error recovery rate across 1,200 traces. Models A and B have nearly identical success rates, yet differ in recovery by about 2.9×.</figcaption>
+</figure>
+<p>Model B has noticeably weaker argument accuracy and rarely recovers from argument errors, so it props up its success rate by retrying: it makes almost 30% more calls on average than Model A.</p>
+<figure class="fig"><div class="broken" role="img" aria-label="Image failed to load"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1"></rect><path d="M3.5 15l5-4.5 4 3.5 3-2.5 4.5 4M4 4l16 16"></path></svg><span>图片无法加载</span></div><figcaption>Figure 2: Error distribution by tool type</figcaption></figure>
+<h2 id="e4" data-toc="1">Implications for eval design</h2>
+<blockquote><p>If you can only report one number, split it into three first.</p><cite>— the line we repeat most often in internal reviews</cite></blockquote>
+<p>Our leaderboard still shows success rate, but recovery rate and average call count now sit right next to it, and a regression of more than 5% on any of them triggers a manual review. The full eval harness is open source in <a href="https://example.com/halcyon/tool-eval" target="_blank" rel="noopener noreferrer">our repository</a>.</p>
+<h2 id="e5" data-toc="1">Limitations</h2>
+<p>The method relies on hand-labeled reference plans, which cannot cover every reasonable path. We estimate that about 6% of traces are misjudged as a result; next we plan to keep several reference plans per task.</p>
+</div>
+</sc-if>
+<sc-if value="{{v2}}" hint-placeholder-val="{{ false }}">
+<p>启明实验室上周开源了 Lingxi-32B 的第二个版本。参数规模没有变化，但从技术报告和模型卡来看，这次更新至少有三处值得关注的变化。</p>
+<h2 id="c1" data-toc="1">数据配比：代码与数学提高到 38%</h2>
+<p>预训练语料总量约 18T token。与上一版相比，最大的调整在数据配比上：</p>
+<ul>
+<li>代码数据从 15% 提高到 24%，并加入了约 2,000 亿 token 的仓库级长文件；</li>
+<li>数学与推理类数据提高到 14%，其中三成是经过验证的合成数据；</li>
+<li>中文网页数据下调了 6 个百分点，同时做了更严格的去重。</li>
+</ul>
+<h2 id="c2" data-toc="1">长上下文：从 32K 到 128K</h2>
+<p>新版本原生支持 128K 上下文，而不是靠推理时外推得到。</p>
+<h3 id="c2a" data-toc="1">位置编码的调整</h3>
+<p>技术报告提到，他们把 <code>rope_theta</code> 从 1e6 调到了 5e6，并在训练的最后 5% 步数里逐步拉长序列。官方给出的长文本评测结果如下：</p>
+<div class="tw"><table>
+<thead><tr><th>上下文长度</th><th class="n">大海捞针</th><th class="n">多文档问答</th><th class="n">长文摘要 ROUGE-L</th></tr></thead>
+<tbody>
+<tr><td>32K</td><td class="n">99.4%</td><td class="n">71.2</td><td class="n">38.5</td></tr>
+<tr><td>64K</td><td class="n">98.7%</td><td class="n">69.6</td><td class="n">37.9</td></tr>
+<tr><td>128K</td><td class="n">96.3%</td><td class="n">66.1</td><td class="n">36.2</td></tr>
+</tbody>
+</table></div>
+<p>可以看到，到 128K 时多文档问答下降了约 5 个点。实际使用中，仍然建议把关键信息放在上下文的开头或结尾。</p>
+<h2 id="c3" data-toc="1">许可证：可以商用，但有月活上限</h2>
+<blockquote><p>月活跃用户超过 1 亿的产品或服务，需要另行向启明实验室申请授权。</p><cite>—— 摘自 Lingxi 社区许可证第 4 条</cite></blockquote>
+<p>对绝大多数团队来说，这个限制不会构成实际障碍；但如果你在做面向大众的产品，最好提前确认。</p>
+<h2 id="c4" data-toc="1">在本地跑起来</h2>
+<p>官方推荐用 vLLM 部署，两张 80GB 显卡就能跑满 128K 上下文：</p>
+<div class="cb"><div class="cbh"><span>bash</span><button class="cpy" type="button" onClick="{{copySh}}">{{cpSh}}</button></div><pre><code>{{codeSh}}</code></pre></div>
+<p>更多细节可以参考<a href="https://example.com/lingxi/model-card" target="_blank" rel="noopener noreferrer">模型卡</a>和技术报告第 3 节。</p>
+</sc-if>
+<sc-if value="{{v3}}" hint-placeholder-val="{{ false }}">
+<h2 id="a1" data-toc="1">{{absH}}</h2>
+<p lang="{{absLang}}">{{absText}}</p>
+<h2 id="a2" data-toc="1">{{linkH}}</h2>
+<div class="plinks"><a class="btn" href="https://example.com/arxiv/abs/2512.04817" target="_blank" rel="noopener noreferrer">arXiv 摘要页 ↗</a><a class="btn" href="https://example.com/arxiv/html/2512.04817" target="_blank" rel="noopener noreferrer">HTML 全文 ↗</a><a class="btn" href="https://example.com/arxiv/pdf/2512.04817" target="_blank" rel="noopener noreferrer">PDF ↗</a></div>
+<p class="pid mono">arXiv:2512.04817 · cs.CL · 2026 年 12 月 4 日提交</p>
+</sc-if>
+<sc-if value="{{v4}}" hint-placeholder-val="{{ false }}">
+<div class="callout" role="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.3"></path></svg><span>正文没能自动抓取，以下是摘要，请阅读原文了解全部内容。</span></div>
+<p>这篇研究笔记介绍了作者在一个 13B 开源模型中寻找“拒答方向”的过程。他们收集了 400 对有害与无害的提示，比较中间层激活的均值差，发现第 14 到 18 层存在一个与拒答高度相关的方向。沿这个方向做小幅干预，可以在几乎不影响通用能力的情况下，明显改变模型对边界请求的回应。作者也讨论了这一发现对安全评估的意义，以及它可能被滥用的风险。</p>
+<p style="margin-top: 32px"><a class="btn solid big" href="https://example.com/parallax/refusal-direction" target="_blank" rel="noopener noreferrer" style="text-decoration: none">阅读原文 ↗</a></p>
+</sc-if>
+<sc-if value="{{v5}}" hint-placeholder-val="{{ false }}">
+<div lang="en">
+<p>For most of last year, our eval suite failed roughly one build in five for reasons nobody could reproduce. Engineers learned to click “re-run” and move on, which is the worst possible outcome for a quality gate. Here is what we changed to make LLM evals a CI check people actually trust.</p>
+<h2 id="r1" data-toc="1">Pin everything you can</h2>
+<p>Nondeterminism compounds. For every suite we now pin:</p>
+<ul>
+<li>the exact model snapshot, never an alias like <code>latest</code>;</li>
+<li>temperature 0 and a fixed seed wherever the provider supports it;</li>
+<li>a content hash of every prompt template, so a template edit shows up as a visible diff.</li>
+</ul>
+<h2 id="r2" data-toc="1">Use tolerance bands, not thresholds</h2>
+<p>A hard threshold of 0.85 turns noise around 0.85 into random red builds. We keep a rolling baseline and fail only when a score drops below it by more than the measured run-to-run variance, which for our smoke suite is about two points (<code>--tolerance 0.02</code>).</p>
+<h2 id="r3" data-toc="1">What runs on every pull request</h2>
+<p>The per-PR config is deliberately small; the full suite runs nightly.</p>
+<div class="cb"><div class="cbh"><span>yaml</span><button class="cpy" type="button" onClick="{{copyYml}}">{{cpYml}}</button></div><pre><code>{{codeYml}}</code></pre></div>
+<p>Regressions post a comment listing the five worst-scoring cases instead of failing silently. That single change did more for trust than everything else combined.</p>
+<h2 id="r4" data-toc="1">What we still get wrong</h2>
+<p>Model-graded metrics still drift whenever the grader model is updated. We re-baseline by hand when that happens and have not found a better answer yet. If you have one, I would love to <a href="https://example.com/noor/contact" target="_blank" rel="noopener noreferrer">hear about it</a>.</p>
+</div>
+</sc-if>
+<sc-if value="{{v6}}" hint-placeholder-val="{{ false }}">
+<div class="thread">
+<sc-for list="{{posts}}" as="p" hint-placeholder-count="6">
+<article class="post" id="{{p.id}}" data-toc="1">
+<div class="ph2"><span class="pn">{{p.n}}</span><div class="seg sm" role="group" aria-label="{{p.aria}}"><button type="button" class="{{p.zc}}" onClick="{{p.setZ}}">中</button><button type="button" class="{{p.ec}}" onClick="{{p.setE}}">EN</button></div></div>
+<p lang="{{p.lg}}">{{p.text}}</p>
+<sc-if value="{{p.hasData}}" hint-placeholder-val="{{ false }}"><div class="pdata">batch=1 · 1.9×　batch=8 · 1.4×　batch=32 · 1.05×</div></sc-if>
+</article>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<aside class="rail" aria-label="文章信息">
+<sc-if value="{{hasToc}}" hint-placeholder-val="{{ true }}">
+<section class="rs"><div class="rl">{{tocTitle}}</div><nav class="toc" aria-label="目录"><sc-for list="{{toc}}" as="tc" hint-placeholder-count="5"><button type="button" class="{{tc.cls}}" onClick="{{tc.go}}">{{tc.l}}</button></sc-for></nav></section>
+</sc-if>
+<sc-if value="{{hasLang}}" hint-placeholder-val="{{ true }}">
+<section class="rs"><div class="rl">语言</div><div class="seg" role="group" aria-label="正文语言"><button type="button" class="{{zhCls}}" aria-pressed="{{isZh}}" onClick="{{setZh}}">中文</button><button type="button" class="{{enCls}}" aria-pressed="{{isEn}}" onClick="{{setEn}}">English</button></div></section>
+</sc-if>
+<section class="rs"><div class="rl">原文</div><dl class="ri"><dt>来源</dt><dd>{{h.src}}</dd><dt>作者</dt><dd>{{h.a}}</dd><dt>发布</dt><dd>{{h.pub}}</dd><dt>收录</dt><dd>{{h.batch}}批次</dd></dl><a class="rlink" href="{{h.url}}" target="_blank" rel="noopener noreferrer">{{h.host}} ↗</a></section>
+<button class="totop" type="button" onClick="{{toTop}}">↑ 回到顶部</button>
+</aside>
+<div class="af">
+<figure class="notice">
+<figcaption>版权说明</figcaption>
+<blockquote>这里收录的文章转载自外部网站，版权归原作者和原发布平台所有。由于存在版权风险，本栏目仅供博主个人学习使用，不对外公开。每篇文章都附有原文链接，请优先阅读和支持原作者。如果你是作者并希望删除，请联系博主。</blockquote>
+</figure>
+<div class="ro"><a class="btn solid" href="{{h.url}}" target="_blank" rel="noopener noreferrer">阅读原文 ↗</a><span>{{h.host}}</span></div>
+<nav class="pn2" aria-label="同一批次的其他好文">
+<a href="#top"><span class="mono">← 上一篇 · {{h.batch}}批次</span><span class="serif">{{h.prev}}</span></a>
+<a href="#top"><span class="mono">下一篇 →</span><span class="serif">{{h.next}}</span></a>
+</nav>
+</div>
+</div>
+<footer class="foot"><div class="wrap"><span>© 2026 DuoLe</span><span>版权归原作者所有，仅供个人学习</span></div></footer>
+</div>
+<div class="pillw"><button class="pill" type="button" aria-haspopup="dialog" onClick="{{openSheet}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"></path></svg><span>{{pillLabel}}</span></button></div>
+<sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+<div class="ovl">
+<button class="scrim" type="button" aria-label="关闭面板" onClick="{{closeSheet}}"></button>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="{{pillLabel}}">
+<span class="grab" aria-hidden="true"></span>
+<div class="shh"><h2 class="serif">{{pillLabel}}</h2><button class="ib" type="button" aria-label="关闭" onClick="{{closeSheet}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<sc-if value="{{hasToc}}" hint-placeholder-val="{{ true }}"><div class="shl">{{tocTitle}}</div><nav class="toc" aria-label="目录"><sc-for list="{{toc}}" as="tc" hint-placeholder-count="5"><button type="button" class="{{tc.cls}}" onClick="{{tc.go}}">{{tc.l}}</button></sc-for></nav></sc-if>
+<sc-if value="{{hasLang}}" hint-placeholder-val="{{ true }}"><div class="shl">语言</div><div class="seg" role="group" aria-label="正文语言"><button type="button" class="{{zhCls}}" aria-pressed="{{isZh}}" onClick="{{setZh}}">中文</button><button type="button" class="{{enCls}}" aria-pressed="{{isEn}}" onClick="{{setEn}}">English</button></div></sc-if>
+<div class="shl">原文</div>
+<dl class="ri"><dt>来源</dt><dd>{{h.src}}</dd><dt>作者</dt><dd>{{h.a}}</dd><dt>发布</dt><dd>{{h.pub}}</dd></dl>
+<a class="rlink" href="{{h.url}}" target="_blank" rel="noopener noreferrer">{{h.host}} ↗</a>
+</div>
+</div>
+</sc-if>
+</div>
+<aside class="pt" aria-label="原型状态切换器">
+<div class="pt-h"><b>原型状态切换器</b><button class="pt-x" type="button" onClick="{{togglePt}}">{{ptLabel}}</button></div>
+<sc-if value="{{pt}}" hint-placeholder-val="{{ true }}">
+<div class="pt-b">
+<div><div class="pt-l">页面</div><div class="pt-g"><a href="Main.dc.html">1 密码页</a><a href="List.dc.html">2 列表页</a><a class="on" href="Article.dc.html">3 好文页</a></div></div>
+<div><div class="pt-l">变体</div><div class="pt-g"><sc-for list="{{states}}" as="s" hint-placeholder-count="6"><button type="button" class="{{s.cls}}" onClick="{{s.pick}}">{{s.label}}</button></sc-for></div></div>
+<div><div class="pt-l">主题</div><div class="pt-g"><button type="button" class="{{darkCls}}" onClick="{{setDark}}">深色（默认）</button><button type="button" class="{{lightCls}}" onClick="{{setLight}}">浅色</button></div></div>
+<div><div class="pt-l">宽度</div><div class="pt-g"><button type="button" class="{{deskCls}}" onClick="{{setDesk}}">桌面</button><button type="button" class="{{phoneCls}}" onClick="{{setPhone}}">手机 390</button></div></div>
+<div><div class="pt-l">手机交互</div><div class="pt-g"><button type="button" class="{{sheetCls}}" onClick="{{openSheetPt}}">打开底部面板</button><button type="button" class="{{menuCls}}" onClick="{{openMenu}}">展开导航菜单</button></div></div>
+<p class="pt-n">中 / English 切换会同时替换正文和目录，滚动位置不变；目录跟随滚动高亮。X thread 每条帖子可以单独切换。</p>
+</div>
+</sc-if>
+</aside>
+</div>
+</template>
+<script>
+(function () {
+  var HTMLNS = 'http://www.w3.org/1999/xhtml';
+  function DCLogicBase() {}
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(u, cb) {
+      var p = typeof u === 'function' ? u(this.state, this.props) : u;
+      this.state = Object.assign({}, this.state, p);
+      if (this.__mounted) this.__render();
+      if (cb) cb();
+    }
+    forceUpdate() { if (this.__mounted) this.__render(); }
+  }
+  window.DCLogic = DCLogic;
+
+  var WHOLE = /^\s*\{\{([^{}]+)\}\}\s*$/, ANY = /\{\{([^{}]+)\}\}/g;
+  function lookup(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true; if (path === 'false') return false; if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    var parts = path.split('.'), v = scope[parts[0]];
+    for (var i = 1; i < parts.length; i++) { if (v == null) return undefined; v = v[parts[i]]; }
+    return v;
+  }
+  function val(str, scope) {
+    var m = str.match(WHOLE); if (m) return lookup(m[1], scope);
+    return str.replace(ANY, function (_, p) { var v = lookup(p, scope); return v == null ? '' : String(v); });
+  }
+  function kids(node, scope, out, inPre) { var c = node.childNodes; for (var i = 0; i < c.length; i++) build(c[i], scope, out, inPre); }
+  function build(node, scope, out, inPre) {
+    if (node.nodeType === 3) {
+      var t = node.nodeValue;
+      if (!inPre && !t.trim()) return;
+      out.push({ text: t.indexOf('{{') < 0 ? t : (function () { var v = val(t, scope); return v == null ? '' : String(v); })() });
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    var tag = node.localName;
+    if (tag === 'sc-if') { if (val(node.getAttribute('value') || '', scope)) kids(node, scope, out, inPre); return; }
+    if (tag === 'sc-for') {
+      var list = val(node.getAttribute('list') || '', scope) || [], as = node.getAttribute('as') || 'item';
+      list.forEach(function (it, i) { var sc = Object.create(scope); sc[as] = it; sc.$index = i; kids(node, sc, out, inPre); });
+      return;
+    }
+    var vn = { tag: tag, ns: node.namespaceURI, attrs: {}, ev: {}, ref: null, kids: [] };
+    var at = node.attributes;
+    for (var j = 0; j < at.length; j++) {
+      var n = at[j].name; if (n.indexOf('hint-') === 0) continue;
+      var v = at[j].value.indexOf('{{') >= 0 ? val(at[j].value, scope) : at[j].value;
+      if (n === 'ref') { vn.ref = v; continue; }
+      if (n.length > 2 && n.indexOf('on') === 0) {
+        var e = n.slice(2); if (e === 'change' && (tag === 'input' || tag === 'textarea')) e = 'input';
+        if (typeof v === 'function') vn.ev[e] = v; continue;
+      }
+      vn.attrs[n] = v;
+    }
+    kids(node, scope, vn.kids, inPre || tag === 'pre');
+    out.push(vn);
+  }
+  function create(vn) {
+    if (vn.text !== undefined) return document.createTextNode(vn.text);
+    var el = vn.ns && vn.ns !== HTMLNS ? document.createElementNS(vn.ns, vn.tag) : document.createElement(vn.tag);
+    update(el, vn); return el;
+  }
+  function same(d, vn) {
+    if (vn.text !== undefined) return d.nodeType === 3;
+    return d.nodeType === 1 && d.localName === vn.tag && d.namespaceURI === (vn.ns || HTMLNS);
+  }
+  function update(el, vn) {
+    var prev = el.__a || {}, next = {}, k;
+    for (k in vn.attrs) {
+      var v = vn.attrs[k], aria = k.indexOf('aria-') === 0;
+      if (k === 'value' && (el.localName === 'input' || el.localName === 'textarea')) { var sv = v == null ? '' : String(v); if (el.value !== sv) el.value = sv; continue; }
+      if ((v === false || v == null) && !aria) continue;
+      var s = v === true && !aria ? '' : String(v);
+      next[k] = 1; if (el.getAttribute(k) !== s) el.setAttribute(k, s);
+    }
+    for (k in prev) if (!next[k]) el.removeAttribute(k);
+    el.__a = next;
+    var pe = el.__e || {};
+    for (k in pe) if (!vn.ev[k]) el['on' + k] = null;
+    for (k in vn.ev) el['on' + k] = vn.ev[k];
+    el.__e = vn.ev;
+    patchKids(el, vn.kids);
+    if (typeof vn.ref === 'function') vn.ref(el);
+  }
+  function patchKids(el, vks) {
+    for (var i = 0; i < vks.length; i++) {
+      var vn = vks[i], d = el.childNodes[i];
+      if (!d) { el.appendChild(create(vn)); continue; }
+      if (!same(d, vn)) { el.replaceChild(create(vn), d); continue; }
+      if (vn.text !== undefined) { if (d.nodeValue !== vn.text) d.nodeValue = vn.text; }
+      else update(d, vn);
+    }
+    while (el.childNodes.length > vks.length) el.removeChild(el.lastChild);
+  }
+
+  var app, cur, curName;
+  function mount(name) {
+    var P = window.PAGES[name]; if (!P) return;
+    if (cur && cur.componentWillUnmount) cur.componentWillUnmount();
+    if (cur) cur.__mounted = false;
+    Object.keys(window.PAGES).forEach(function (n) { document.getElementById('css-' + n).disabled = n !== name; });
+    app.innerHTML = '';
+    var inst = new P.C({}), tpl = document.getElementById('tpl-' + name).content;
+    inst.__render = function () { var out = []; kids(tpl, inst.renderVals(), out, false); patchKids(app, out); };
+    cur = inst; curName = name; inst.__mounted = true; inst.__render();
+    if (inst.componentDidMount) inst.componentDidMount();
+    document.title = P.title;
+    try { localStorage.setItem('duole-share-page', name); } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var h = a.getAttribute('href'), m = h.match(/^\/?([A-Za-z]+)\.dc\.html$/);
+    if (m && window.PAGES[m[1]]) { e.preventDefault(); mount(m[1]); return; }
+    if (h.charAt(0) === '#') { e.preventDefault(); var t = document.getElementById(h.slice(1)); if (t) t.scrollIntoView({ block: 'start' }); }
+  });
+  window.__bootProto = function () {
+    app = document.getElementById('app');
+    var q = (location.search.match(/page=(\w+)/) || [])[1], saved = null;
+    try { saved = localStorage.getItem('duole-share-page'); } catch (e) {}
+    var map = { login: 'Main', list: 'List', article: 'Article' };
+    mount((q && (map[q] || q)) in window.PAGES ? (map[q] || q) : (saved in window.PAGES ? saved : 'Main'));
+  };
+})();
+
+window.PAGES = {
+Main: { title: '好文共享 · 密码页', C: (function () {
+
+class Component extends DCLogic {
+  state = { st: 'default', pwd: '', show: false, n: 0, kb: false, menu: false, pt: true, skin: 'dark', dev: 'desk' };
+  scRef = (el) => { this.sc = el; };
+  pwRef = (el) => { this.pw = el; };
+  componentDidMount() {
+    try { const p = JSON.parse(localStorage.getItem('duole-share-proto') || '{}'); const u = {}; if (p.skin) u.skin = p.skin; if (p.dev) u.dev = p.dev; if (u.skin || u.dev) this.setState(u); } catch (e) {}
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  pref(u) { this.setState(u, () => { try { localStorage.setItem('duole-share-proto', JSON.stringify({ skin: this.state.skin, dev: this.state.dev })); } catch (e) {} }); }
+  go(st) { clearTimeout(this.t); this.setState({ st, show: false, n: st === 'locked' ? 5 : st === 'error' ? 1 : 0, pwd: st === 'default' ? '' : 'readingroom' }); }
+  submit = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    const s = this.state; if (s.st === 'loading' || s.st === 'locked') return;
+    this.setState({ st: 'loading' }); clearTimeout(this.t);
+    this.t = setTimeout(() => { const n = this.state.n + 1; this.setState({ st: n >= 5 ? 'locked' : 'error', n }); }, 1200);
+  };
+  setKb(on) {
+    this.pref({ kb: on, dev: on ? 'phone' : this.state.dev });
+    if (on) setTimeout(() => { const sc = this.sc, pw = this.pw; if (!sc || !pw) return; const r = pw.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollTop += r.top - b.top - (b.height - r.height) / 2; }, 60);
+  }
+  renderVals() {
+    const s = this.state, phone = s.dev === 'phone';
+    const loading = s.st === 'loading', locked = s.st === 'locked', err = s.st === 'error';
+    const S = [['default', '① 默认'], ['error', '② 密码错误'], ['loading', '③ 提交中'], ['locked', '④ 尝试过于频繁']];
+    return {
+      stageCls: phone ? 'phone' : '', skin: s.skin, menu: s.menu, pt: s.pt, ptLabel: s.pt ? '收起' : '展开',
+      kbShow: s.kb && phone, kbCls: s.kb && phone ? 'kbm' : '',
+      scRef: this.scRef, pwRef: this.pwRef,
+      pwd: s.pwd, pwType: s.show ? 'text' : 'password', show: s.show, hidden: !s.show, eyeLabel: s.show ? '隐藏密码' : '显示密码',
+      onPwd: (e) => this.setState({ pwd: e.target.value, st: s.st === 'error' ? 'default' : s.st }),
+      toggleShow: () => this.setState({ show: !s.show }),
+      inDis: loading || locked, btnDis: loading || locked, err: err,
+      rowCls: (err ? 'err' : '') + (locked ? ' dis' : ''),
+      msg: err ? '密码不对，请再试一次' : locked ? '尝试次数过多，请 10 分钟后再试' : '',
+      loading, notLoading: !loading, submit: this.submit,
+      states: S.map(([k, l]) => ({ label: l, cls: s.st === k ? 'on' : '', pick: () => this.go(k) })),
+      toggleSkin: () => this.pref({ skin: s.skin === 'dark' ? 'light' : 'dark' }),
+      toggleMenu: () => this.setState({ menu: !s.menu }),
+      togglePt: () => this.setState({ pt: !s.pt }),
+      darkCls: s.skin === 'dark' ? 'on' : '', lightCls: s.skin === 'light' ? 'on' : '',
+      setDark: () => this.pref({ skin: 'dark' }), setLight: () => this.pref({ skin: 'light' }),
+      deskCls: phone ? '' : 'on', phoneCls: phone ? 'on' : '',
+      setDesk: () => this.pref({ dev: 'desk', kb: false, menu: false }), setPhone: () => this.pref({ dev: 'phone' }),
+      kbCls2: s.kb && phone ? 'on' : '', toggleKb: () => this.setKb(!(s.kb && phone)),
+      menuCls: s.menu && phone ? 'on' : '', openMenu: () => this.pref({ dev: 'phone', menu: !(s.menu && phone) })
+    };
+  }
+}
+
+return Component; })() },
+List: { title: '好文共享 · 列表页', C: (function () {
+
+class Component extends DCLogic {
+  state = { mode: 'normal', q: '', type: '全部', tags: [], more: false, sheet: false, menu: false, pt: true, skin: 'dark', dev: 'desk' };
+  B = [['b1', '12 月 7 日'], ['b2', '12 月 4 日'], ['b3', '12 月 1 日'], ['b4', '11 月 28 日']];
+  T = ['全部', '论文', '实验室博客', 'Hacker News', 'X', '中文社区'];
+  TAGS = ['Agent', 'RAG', '推理优化', '训练', '对齐与安全', '多模态', '评测', '开发者工具', '模型发布', '行业动态'];
+  D = [
+    { b: 'b1', k: '全文', st: '实验室博客', src: 'Halcyon Research', a: 'Mara Lindqvist', d: '12 月 5 日', t: '评测 Agent 的工具调用：为什么单看成功率会误导你', en: 'Evaluating Tool Use in Agents: Why Success Rate Alone Misleads', s: '作者把 1,200 条真实工具调用轨迹拆成规划、参数填充和错误恢复三段分别打分，发现成功率接近的两个模型，在出错后的恢复能力上相差近三倍。', tags: ['Agent', '评测'] },
+    { b: 'b1', k: '全文', st: 'Hacker News', src: 'Hacker News', a: 'Tobias Ek', d: '12 月 6 日', t: '我们把 RAG 召回率从 62% 提到 91% 的七个改动', en: 'Seven Changes That Took Our RAG Recall from 62% to 91%', s: '一家法律科技团队的复盘：最有效的不是换向量模型，而是按条款切分文档、给每个块补上标题路径，以及把查询改写交给一个小模型。', tags: ['RAG', '开发者工具'] },
+    { b: 'b1', k: '全文', st: 'X', src: 'X', a: 'Kaito Mori', d: '12 月 6 日', t: '一条 thread 讲清楚：推测解码为什么在小模型上经常不加速', en: 'Why speculative decoding often doesn’t speed up small models (a thread)', s: '草稿模型的接受率、批大小和显存带宽三者共同决定收益，作者用六条帖子和两组实测数据解释了什么时候应该把它关掉。', tags: ['推理优化'], x: ['@kaito_builds', '2.1k', '340'] },
+    { b: 'b1', k: '全文', st: '中文社区', src: '机器之心', a: '林知远', d: '12 月 6 日', t: '开源 32B 模型发布解读：数据配比、长上下文与许可证的三处变化', s: '新版本把代码与数学数据的比例提高到 38%，原生支持 128K 上下文，许可证也从仅限研究放宽到可以商用，但设置了月活上限。', tags: ['模型发布'] },
+    { b: 'b1', k: '论文摘要', st: '论文', src: 'arXiv', a: 'Yuhang Chen, Priya Raman 等', d: '12 月 4 日', t: '分块稀疏预填充：在百万 token 上下文下把首字延迟降低 41%', en: 'Block-Sparse Prefill: Cutting Time-to-First-Token by 41% at One Million Tokens', s: '论文提出按注意力分数动态挑选关键块的预填充策略，不需要重新训练，长文档问答的准确率只下降 0.6 个点。', tags: ['推理优化'] },
+    { b: 'b1', k: '仅摘要', st: '实验室博客', src: 'Parallax AI', a: 'Jonah Weiss', d: '12 月 5 日', t: '可解释性笔记：在中间层定位“拒答”方向', en: 'Interpretability Notes: Locating a Refusal Direction in Middle Layers', s: '研究者在第 14 到 18 层找到一个与拒答高度相关的激活方向，沿这个方向做小幅干预，就能明显改变模型对边界请求的回应。', tags: ['对齐与安全'] },
+    { b: 'b2', k: '全文', st: '中文社区', src: '掘金', a: '周砚', d: '12 月 3 日', t: '用 MCP 给内部工具接上 Agent：一个周末的踩坑记录', s: '从权限隔离、超时重试到 RAG 检索结果的长度控制，作者把公司的工单系统和监控平台接入 Agent 时遇到的九个问题逐一列了出来。', tags: ['Agent', '开发者工具'] },
+    { b: 'b2', k: '全文', st: 'X', src: 'X', a: 'Lena Hartmann', d: '12 月 3 日', t: '我们的多模态评测集里，有 18% 的题只看文字就能答对', en: '18% of the questions in our multimodal benchmark can be answered from text alone', s: '作者在发布评测集两周后自查，发现大量题目里的图片信息是冗余的，并公开了去掉这部分题目之后的新排行榜。', tags: ['多模态', '评测'], x: ['@lena_evals', '5.8k', '1.2k'] },
+    { b: 'b2', k: '论文摘要', st: '论文', src: 'arXiv', a: 'Sofia Marchetti 等', d: '12 月 2 日', t: '偏好数据中的长度偏差：一种简单的校正方法', en: 'Length Bias in Preference Data: A Simple Correction', s: '标注者倾向于选择更长的回答。论文提出在奖励建模时按长度分桶重新加权，让模型输出平均缩短 23%，胜率保持不变。', tags: ['训练', '对齐与安全'] },
+    { b: 'b2', k: '全文', st: '中文社区', src: '量子位', a: '苏晴', d: '12 月 2 日', t: '十一月国内大模型 API 价格调整一览', s: '梳理了七家厂商当月的价格变动：长上下文和缓存命中计费成为这一轮调价的重点，输出 token 的价格普遍下降了三到五成。', tags: ['行业动态'] },
+    { b: 'b2', k: '全文', st: 'Hacker News', src: 'Hacker News', a: 'Ravi Natarajan', d: '12 月 1 日', t: '把 KV cache 量化到 4 bit 之后，我们看到的三类质量下降', en: 'What Broke When We Quantized the KV Cache to 4 Bits', s: '数学推理、长文档里的精确引用和多轮对话中的指代消解最先出问题，作者给出了关键层保留 8 bit 的折中方案。', tags: ['推理优化'] },
+    { b: 'b2', k: '仅摘要', st: '实验室博客', src: 'Lumen Labs', a: 'Ada Okafor', d: '12 月 2 日', t: '让模型学会说“我不确定”：一次校准训练实验', en: 'Teaching Models to Say “I’m Not Sure”: A Calibration Training Experiment', s: '团队用自一致性得分构造训练信号，让模型在低置信度时主动给出不确定的表述，事实性问答中过度自信的错误减少了大约一半。', tags: ['训练', '对齐与安全'] },
+    { b: 'b3', k: '论文摘要', st: '论文', src: 'arXiv', a: 'Jiarui Wang 等', d: '11 月 29 日', t: '重排序器什么时候值得多花 80 毫秒？一项 RAG 流水线实证研究', en: 'When Is a Reranker Worth 80 Milliseconds? An Empirical Study of RAG Pipelines', s: '在 11 个检索数据集上，重排序器对多跳问题的提升最明显，对单跳事实查询几乎没有帮助，作者据此建议按查询类型做路由。', tags: ['RAG', '评测'] },
+    { b: 'b3', k: '全文', st: '实验室博客', src: 'Halcyon Research', a: 'Elias Brandt', d: '11 月 28 日', t: '视觉语言模型的分辨率与成本：一份实测指南', en: 'Resolution vs. Cost in Vision-Language Models: A Field Guide', s: '把截图从 2048px 降到 1024px，图表问答的准确率只掉 1.8 个点，token 消耗却减少了 70%；文档 OCR 类任务则对分辨率敏感得多。', tags: ['多模态'] },
+    { b: 'b3', k: '全文', st: '中文社区', src: '机器之心', a: '陈默', d: '11 月 30 日', t: '从 SFT 到强化学习：一位训练工程师的半年复盘', s: '作者回顾了团队从监督微调转向基于可验证奖励的强化学习的过程，重点讲了奖励作弊的几种表现，以及怎样尽早发现。', tags: ['训练'] },
+    { b: 'b3', k: '全文', st: 'X', src: 'X', a: 'Devon Price', d: '11 月 30 日', t: '我给 CLI Agent 加了一个 dry-run 模式，误删文件的事故从此归零', en: 'I added a dry-run mode to our CLI agent. Accidental deletions went to zero.', s: '所有写操作都先生成一份变更清单交给用户确认，作者分享了实现方式，以及团队用了一个月之后的数据。', tags: ['Agent', '开发者工具'], x: ['@devon_ships', '980', '112'] },
+    { b: 'b4', k: '全文', st: 'Hacker News', src: 'Hacker News', a: 'Henrik Solberg', d: '11 月 26 日', t: '一个人维护开源推理服务器的三年', en: 'Three Years of Maintaining an Open-Source Inference Server Alone', s: '从最早只支持单卡，到后来的连续批处理和前缀缓存，作者聊了哪些功能是用户真正需要的，以及怎样拒绝其余的需求。', tags: ['开发者工具', '推理优化'] },
+    { b: 'b4', k: '论文摘要', st: '论文', src: 'arXiv', a: 'Amara Osei 等', d: '11 月 25 日', t: '长程 Agent 任务中的规划失败分类', en: 'A Taxonomy of Planning Failures in Long-Horizon Agent Tasks', s: '作者标注了 600 条超过 50 步的 Agent 轨迹，把失败归为目标漂移、过早终止、循环重试等六类，其中四成源于早期的一次错误假设。', tags: ['Agent', '评测'] },
+    { b: 'b4', k: '全文', st: '中文社区', src: '量子位', a: '苏晴', d: '11 月 27 日', t: '多家实验室同一周发布小参数推理模型，这意味着什么', s: '三款 7B 以下的推理模型在同一周开源，文章对比了它们的基准成绩、推理成本和许可证，并讨论了端侧部署的可能性。', tags: ['模型发布', '行业动态'] }
+  ];
+  PRESETS = {
+    normal: { mode: 'normal', q: '', type: '全部', tags: [], more: false },
+    filtered: { mode: 'normal', q: '', type: '全部', tags: ['Agent', '评测'] },
+    hit: { mode: 'normal', q: 'RAG', type: '全部', tags: [] },
+    miss: { mode: 'normal', q: '量子纠缠', type: '全部', tags: [] },
+    empty: { mode: 'empty', q: '', type: '全部', tags: [] },
+    loading: { mode: 'loading', q: '', type: '全部', tags: [] }
+  };
+  componentDidMount() {
+    try { const p = JSON.parse(localStorage.getItem('duole-share-proto') || '{}'); const u = {}; if (p.skin) u.skin = p.skin; if (p.dev) u.dev = p.dev; if (u.skin || u.dev) this.setState(u); } catch (e) {}
+  }
+  pref(u) { this.setState(u, () => { try { localStorage.setItem('duole-share-proto', JSON.stringify({ skin: this.state.skin, dev: this.state.dev })); } catch (e) {} }); }
+  renderVals() {
+    const s = this.state, phone = s.dev === 'phone';
+    const q = s.q.trim(), ql = q.toLowerCase();
+    const hasF = s.type !== '全部' || s.tags.length > 0;
+    const isNormal = s.mode === 'normal';
+    const filtering = isNormal && (!!q || hasF);
+    const seg = (txt) => {
+      if (!txt) return [];
+      if (!ql) return [{ t: txt, c: '' }];
+      const out = [], low = txt.toLowerCase(); let i = 0;
+      while (true) { const j = low.indexOf(ql, i); if (j < 0) { out.push({ t: txt.slice(i), c: '' }); break; } if (j > i) out.push({ t: txt.slice(i, j), c: '' }); out.push({ t: txt.slice(j, j + ql.length), c: 'hl' }); i = j + ql.length; }
+      return out;
+    };
+    const view = (d) => ({ k: d.k, src: d.src, a: d.a, d: d.d, tags: d.tags.map((t) => ({ t })), hasEn: !!d.en, tSeg: seg(d.t), eSeg: seg(d.en), sSeg: seg(d.s), isX: !!d.x, xLine: d.x ? d.x[0] + ' · ' + d.x[1] + ' 赞 · ' + d.x[2] + ' 转推' : '' });
+    const match = (d) => (s.type === '全部' || d.st === s.type) && (!s.tags.length || d.tags.some((t) => s.tags.includes(t)));
+    const score = (d) => { if (!ql) return 1; let n = 0; if (d.t.toLowerCase().includes(ql)) n += 3; if (d.en && d.en.toLowerCase().includes(ql)) n += 2; if (d.s.toLowerCase().includes(ql)) n += 1; if ((d.tags.join(' ') + ' ' + d.src + ' ' + d.a).toLowerCase().includes(ql)) n += 1; return n; };
+    const results = filtering ? this.D.filter(match).map((d) => ({ d, n: score(d) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).map((x) => view(x.d)) : [];
+    const groups = this.B.slice(0, s.more ? 4 : 3).map(([key, label]) => ({ label, count: 30, items: this.D.filter((d) => d.b === key).map(view) }));
+    const fc = (s.type !== '全部' ? 1 : 0) + s.tags.length;
+    const cur = s.mode === 'empty' ? 'empty' : s.mode === 'loading' ? 'loading' : q && !results.length ? 'miss' : q ? 'hit' : hasF ? 'filtered' : 'normal';
+    const S = [['normal', '① 正常'], ['filtered', '② 筛选后'], ['hit', '③ 搜索有结果'], ['miss', '④ 搜索无结果'], ['empty', '⑤ 栏目为空'], ['loading', '⑥ 索引加载中']];
+    const clearAll = () => this.setState({ q: '', type: '全部', tags: [] });
+    return {
+      stageCls: phone ? 'phone' : '', skin: s.skin, menu: s.menu, pt: s.pt, ptLabel: s.pt ? '收起' : '展开',
+      total: s.mode === 'empty' ? '0' : '1,284',
+      statRest: s.mode === 'empty' ? '下一批预计 12 月 10 日 · 仅保留最近 6 个月' : '最近更新 12 月 7 日 · 仅保留最近 6 个月',
+      notEmpty: s.mode !== 'empty', isEmpty: s.mode === 'empty', isLoading: s.mode === 'loading',
+      ph: s.mode === 'loading' ? '正在加载搜索索引…' : '搜索标题、摘要和正文',
+      q: s.q, hasQ: !!s.q, onQ: (e) => this.setState({ q: e.target.value }), clearQ: () => this.setState({ q: '' }),
+      typeOpts: this.T.map((t) => ({ label: t, on: s.type === t, cls: s.type === t ? 'on' : '', ocls: s.type === t ? 'opt on' : 'opt', pick: () => this.setState({ type: t }) })),
+      tagOpts: this.TAGS.map((t) => { const on = s.tags.includes(t); return { label: t, on, cls: on ? 'chip on' : 'chip', pick: () => this.setState({ tags: on ? s.tags.filter((x) => x !== t) : s.tags.concat([t]) }) }; }),
+      filtering, count: results.length, fbtnLabel: fc ? '筛选 · ' + fc : '筛选', clearAll,
+      applyLabel: filtering ? '查看 ' + results.length + ' 篇' : '查看全部',
+      showGroups: isNormal && !filtering, groups,
+      loadMore: () => this.setState({ more: true }),
+      moreNote: s.more ? '还有 56 个批次 · 最早到 6 月 9 日' : '还有 57 个批次 · 最早到 6 月 9 日',
+      showResults: filtering, results, hasResults: results.length > 0, noResults: filtering && !results.length,
+      resTitle: q ? '“' + q + '”' : '筛选结果',
+      resSub: results.length + ' 篇 · 跨全部批次 · 按相关度排列',
+      skGroups: [{ rows: [1, 2, 3] }, { rows: [1, 2] }],
+      sheet: s.sheet && phone, openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),
+      states: S.map(([k, l]) => ({ label: l, cls: cur === k ? 'on' : '', pick: () => this.setState(Object.assign({ sheet: false }, this.PRESETS[k])) })),
+      toggleSkin: () => this.pref({ skin: s.skin === 'dark' ? 'light' : 'dark' }),
+      toggleMenu: () => this.setState({ menu: !s.menu }),
+      togglePt: () => this.setState({ pt: !s.pt }),
+      darkCls: s.skin === 'dark' ? 'on' : '', lightCls: s.skin === 'light' ? 'on' : '',
+      setDark: () => this.pref({ skin: 'dark' }), setLight: () => this.pref({ skin: 'light' }),
+      deskCls: phone ? '' : 'on', phoneCls: phone ? 'on' : '',
+      setDesk: () => this.pref({ dev: 'desk', sheet: false, menu: false }), setPhone: () => this.pref({ dev: 'phone' }),
+      sheetCls: s.sheet && phone ? 'on' : '', openSheetPt: () => this.pref({ dev: 'phone', sheet: !(s.sheet && phone), mode: s.mode === 'normal' ? s.mode : 'normal' }),
+      menuCls: s.menu && phone ? 'on' : '', openMenu: () => this.pref({ dev: 'phone', menu: !(s.menu && phone) })
+    };
+  }
+}
+
+return Component; })() },
+Article: { title: '好文共享 · 好文页', C: (function () {
+
+class Component extends DCLogic {
+  state = { v: 1, lang: 'zh', pl: {}, active: '', copied: '', sheet: false, menu: false, pt: true, skin: 'dark', dev: 'desk' };
+  V = {
+    1: { kind: '全文', st: '实验室博客', t: '评测 Agent 的工具调用：为什么单看成功率会误导你', en: 'Evaluating Tool Use in Agents: Why Success Rate Alone Misleads', a: 'Mara Lindqvist', src: 'Halcyon Research', pub: '12 月 5 日', batch: '12 月 7 日', tags: ['Agent', '评测'], lang: true, url: 'https://example.com/halcyon/evaluating-tool-use', host: 'halcyon-research.example/blog/evaluating-tool-use', prev: '我们把 RAG 召回率从 62% 提到 91% 的七个改动', next: '可解释性笔记：在中间层定位“拒答”方向' },
+    2: { kind: '全文', st: '中文社区', t: '开源 32B 模型发布解读：数据配比、长上下文与许可证的三处变化', en: '', a: '林知远', src: '机器之心', pub: '12 月 6 日', batch: '12 月 7 日', tags: ['模型发布'], lang: false, url: 'https://example.com/jiqizhixin/lingxi-32b', host: 'jiqizhixin.example/articles/lingxi-32b', prev: '一条 thread 讲清楚：推测解码为什么在小模型上经常不加速', next: '分块稀疏预填充：在百万 token 上下文下把首字延迟降低 41%' },
+    3: { kind: '论文摘要', st: '论文', t: '分块稀疏预填充：在百万 token 上下文下把首字延迟降低 41%', en: 'Block-Sparse Prefill: Cutting Time-to-First-Token by 41% at One Million Tokens', a: 'Yuhang Chen, Priya Raman, Leo Fischer, Mei Tanaka', src: 'arXiv', pub: '12 月 4 日', batch: '12 月 7 日', tags: ['推理优化'], lang: true, url: 'https://example.com/arxiv/abs/2512.04817', host: 'arxiv.org/abs/2512.04817', prev: '开源 32B 模型发布解读：数据配比、长上下文与许可证的三处变化', next: '可解释性笔记：在中间层定位“拒答”方向' },
+    4: { kind: '仅摘要', st: '实验室博客', t: '可解释性笔记：在中间层定位“拒答”方向', en: 'Interpretability Notes: Locating a Refusal Direction in Middle Layers', a: 'Jonah Weiss', src: 'Parallax AI', pub: '12 月 5 日', batch: '12 月 7 日', tags: ['对齐与安全'], lang: false, url: 'https://example.com/parallax/refusal-direction', host: 'parallax-ai.example/notes/refusal-direction', prev: '分块稀疏预填充：在百万 token 上下文下把首字延迟降低 41%', next: '评测 Agent 的工具调用：为什么单看成功率会误导你' },
+    5: { kind: '全文', st: 'Hacker News', t: 'Running LLM Evals in CI Without Flaky Builds', en: '', a: 'Noor Haddad', src: 'Hacker News', pub: '12 月 1 日', batch: '12 月 4 日', tags: ['评测', '开发者工具'], lang: false, failed: true, url: 'https://example.com/noor/evals-in-ci', host: 'noorhaddad.example/evals-in-ci', prev: '把 KV cache 量化到 4 bit 之后，我们看到的三类质量下降', next: '十一月国内大模型 API 价格调整一览' },
+    6: { kind: '全文', st: 'X', t: '一条 thread 讲清楚：推测解码为什么在小模型上经常不加速', en: 'Why speculative decoding often doesn’t speed up small models (a thread)', a: 'Kaito Mori', src: 'X', pub: '12 月 6 日', batch: '12 月 7 日', tags: ['推理优化'], lang: true, x: true, url: 'https://example.com/x/kaito_builds/status/1', host: 'x.com/kaito_builds/status/…（第 1 条）', prev: '我们把 RAG 召回率从 62% 提到 91% 的七个改动', next: '开源 32B 模型发布解读：数据配比、长上下文与许可证的三处变化' }
+  };
+  P = [
+    { zh: '推测解码（speculative decoding）几乎成了推理加速的默认选项。但最近两个月，我在 1B 到 8B 的小模型上反复测试，发现它经常不加速，有时甚至更慢。这条 thread 讲讲原因。', en: 'Speculative decoding has become a default trick for faster inference. But over the past two months I tested it again and again on 1B–8B models, and it often didn’t help. Sometimes it was slower. Here’s why.' },
+    { zh: '先回顾原理：用一个小的草稿模型一次猜 k 个 token，再让目标模型一次性验证。只要接受率够高，就能用一次前向计算换来好几个 token。', en: 'Quick recap: a small draft model guesses k tokens, and the target model verifies them in a single forward pass. If enough guesses are accepted, you get several tokens for the price of one pass.' },
+    { zh: '问题一：目标模型本身只有 3B 时，草稿模型很难再“小”下去。草稿 0.5B、目标 3B，草稿的开销已经占到目标的 20% 以上，收益被吃掉一大半。', en: 'Problem one: when the target is only 3B, the draft can’t get much smaller. With a 0.5B draft and a 3B target, drafting already costs over 20% of a target pass, eating most of the gain.' },
+    { zh: '问题二：批大小。单请求时 GPU 大量空闲，推测解码很划算；批大小到 32 以后，计算单元已经被占满，验证多出来的 token 不再“免费”。我的实测如下：', en: 'Problem two: batch size. With a single request the GPU sits mostly idle, so speculation is cheap. Past batch 32 the compute is saturated and verifying extra tokens is no longer free. My numbers:', data: true },
+    { zh: '问题三：接受率因任务差异很大。代码补全能到 0.8，开放式写作只有 0.45 左右。同一个服务里混着两类请求时，平均收益会被拖低。', en: 'Problem three: acceptance rates vary wildly by task, around 0.8 for code completion and about 0.45 for open-ended writing. Mix both in one service and the average gain drops.' },
+    { zh: '我的建议：按负载动态开关推测解码，低负载时开、高负载时关；同时按请求类型选择不同的 k。完整的测试脚本和数据放在原帖的回复里。', en: 'My takeaway: toggle speculation by load, on when traffic is light and off when batches are full, and pick k per request type. Full benchmark scripts and data are linked in the replies.' }
+  ];
+  CODE = {
+    py: ['def recovery_rate(trace):', '    errs = fixed = 0', '    for prev, cur in zip(trace, trace[1:]):', '        if prev.status == "error":', '            errs += 1', '            if cur.status == "ok" and cur.tool == prev.tool:', '                fixed += 1', '    return fixed / errs if errs else None'].join('\n'),
+    sh: ['pip install -U vllm', 'vllm serve qiming/Lingxi-32B-Instruct \\', '  --max-model-len 131072 \\', '  --tensor-parallel-size 2'].join('\n'),
+    yml: ['eval:', '  suite: smoke', '  cases: 120', '  model: snapshot-2026-11-18', '  temperature: 0', '  tolerance: 0.02', '  on_regression: comment'].join('\n')
+  };
+  ABS = {
+    zh: '随着上下文窗口扩展到百万 token 量级，预填充阶段的计算成为首字延迟的主要来源。我们提出分块稀疏预填充（Block-Sparse Prefill，BSP）：先用低成本的代理分数估计每个键值块的重要性，再只对得分最高的块执行完整的注意力计算。BSP 无需重新训练，可以直接用于现有模型。在 4 个开源模型和 6 个长上下文基准上，BSP 在 100 万 token 输入下把首字延迟平均降低 41%，长文档问答准确率的下降不超过 0.6 个百分点。我们还分析了块大小与稀疏率之间的取舍，并给出了不同硬件上的推荐配置。',
+    en: 'As context windows grow to millions of tokens, the prefill stage becomes the dominant source of time-to-first-token latency. We propose Block-Sparse Prefill (BSP), which uses an inexpensive proxy score to estimate the importance of each key-value block and computes full attention only over the highest-scoring blocks. BSP requires no retraining and applies directly to existing models. Across four open-weight models and six long-context benchmarks, BSP reduces time-to-first-token by 41% on average at one million input tokens, with at most a 0.6-point drop in long-document QA accuracy. We further analyze the trade-off between block size and sparsity and provide recommended configurations for different hardware.'
+  };
+  scRef = (el) => { this.sc = el; };
+  onScroll = () => {
+    const sc = this.sc; if (!sc) return;
+    const lim = sc.getBoundingClientRect().top + 130; let cur = '';
+    sc.querySelectorAll('[data-toc]').forEach((el) => { if (el.getBoundingClientRect().top <= lim) cur = el.id; });
+    if (cur !== this.state.active) this.setState({ active: cur });
+  };
+  componentDidMount() {
+    try { const p = JSON.parse(localStorage.getItem('duole-share-proto') || '{}'); const u = {}; if (p.skin) u.skin = p.skin; if (p.dev) u.dev = p.dev; if (u.skin || u.dev) this.setState(u); } catch (e) {}
+  }
+  componentWillUnmount() { clearTimeout(this.ct); }
+  pref(u) { this.setState(u, () => { try { localStorage.setItem('duole-share-proto', JSON.stringify({ skin: this.state.skin, dev: this.state.dev })); } catch (e) {} }); }
+  jump(id) {
+    const sc = this.sc; this.setState({ active: id, sheet: false }); if (!sc) return;
+    const el = sc.querySelector('#' + id); if (!el) return;
+    sc.scrollTo({ top: el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 88, behavior: 'smooth' });
+  }
+  setV(v) { this.setState({ v, active: '', pl: {}, sheet: false, copied: '' }); if (this.sc) this.sc.scrollTop = 0; }
+  setLang(l) { const a = this.state.active; this.setState({ lang: l, pl: {}, active: a && /^[ze]/.test(a) ? (l === 'zh' ? 'z' : 'e') + a.slice(1) : a }); }
+  copy(k) {
+    try { if (navigator.clipboard) navigator.clipboard.writeText(this.CODE[k]).catch(() => {}); } catch (e) {}
+    clearTimeout(this.ct); this.setState({ copied: k }); this.ct = setTimeout(() => this.setState({ copied: '' }), 1600);
+  }
+  renderVals() {
+    const s = this.state, phone = s.dev === 'phone', v = s.v, h = this.V[v];
+    const lang = h.lang ? s.lang : (v === 5 ? 'en' : 'zh'), zh = lang === 'zh';
+    const TOC = {
+      1: zh ? [['z1', '一个数字掩盖了什么'], ['z2', '把轨迹拆成三段'], ['z2a', '恢复率怎么算', 3], ['z3', '结果'], ['z4', '对评测设计的启示'], ['z5', '局限']]
+            : [['e1', 'What a single number hides'], ['e2', 'Splitting traces into three stages'], ['e2a', 'Defining recovery rate', 3], ['e3', 'Results'], ['e4', 'Implications for eval design'], ['e5', 'Limitations']],
+      2: [['c1', '数据配比：代码与数学提高到 38%'], ['c2', '长上下文：从 32K 到 128K'], ['c2a', '位置编码的调整', 3], ['c3', '许可证：可以商用，但有月活上限'], ['c4', '在本地跑起来']],
+      3: zh ? [['a1', '摘要'], ['a2', '论文链接']] : [['a1', 'Abstract'], ['a2', 'Links']],
+      4: [],
+      5: [['r1', 'Pin everything you can'], ['r2', 'Use tolerance bands, not thresholds'], ['r3', 'What runs on every pull request'], ['r4', 'What we still get wrong']],
+      6: this.P.map((p, i) => ['p' + (i + 1), (i + 1) + '/6　' + (zh ? p.zh : p.en).slice(0, zh ? 15 : 30) + '…'])
+    }[v];
+    const active = s.active || (TOC[0] ? TOC[0][0] : '');
+    const posts = this.P.map((p, i) => { const L = s.pl[i] || lang; return { id: 'p' + (i + 1), n: (i + 1) + ' / 6', text: L === 'zh' ? p.zh : p.en, lg: L === 'zh' ? 'zh-CN' : 'en', zc: L === 'zh' ? 'on' : '', ec: L === 'en' ? 'on' : '', aria: '第 ' + (i + 1) + ' 条的语言', hasData: !!p.data, setZ: () => this.setState({ pl: Object.assign({}, s.pl, { [i]: 'zh' }) }), setE: () => this.setState({ pl: Object.assign({}, s.pl, { [i]: 'en' }) }) }; });
+    const S = [[1, '1 英文全文 + 中文翻译'], [2, '2 中文原文'], [3, '3 论文摘要'], [4, '4 仅摘要'], [5, '5 翻译失败'], [6, '6 X 的 thread']];
+    const cp = (k) => s.copied === k ? '已复制' : '复制';
+    return {
+      stageCls: phone ? 'phone' : '', skin: s.skin, menu: s.menu, pt: s.pt, ptLabel: s.pt ? '收起' : '展开',
+      scRef: this.scRef, onScroll: this.onScroll,
+      h, hLang: v === 5 ? 'en' : 'zh-CN', hasEn: !!h.en, isX: !!h.x, failed: !!h.failed, hasLang: !!h.lang,
+      meta: h.x ? 'X · 原文发布于 ' + h.pub + ' · 收录于 ' + h.batch + '批次' : h.a + ' · ' + h.src + ' · 原文发布于 ' + h.pub + ' · 收录于 ' + h.batch + '批次',
+      tags: h.tags.map((t) => ({ t })),
+      isZh: zh, isEn: !zh, zhCls: zh ? 'on' : '', enCls: zh ? '' : 'on',
+      setZh: () => this.setLang('zh'), setEn: () => this.setLang('en'),
+      v1zh: v === 1 && zh, v1en: v === 1 && !zh, v2: v === 2, v3: v === 3, v4: v === 4, v5: v === 5, v6: v === 6,
+      absH: zh ? '摘要' : 'Abstract', linkH: zh ? '论文链接' : 'Links', absText: zh ? this.ABS.zh : this.ABS.en, absLang: zh ? 'zh-CN' : 'en',
+      posts,
+      codePy: this.CODE.py, codeSh: this.CODE.sh, codeYml: this.CODE.yml,
+      cpPy: cp('py'), cpPyEn: s.copied === 'py' ? 'Copied' : 'Copy', cpSh: cp('sh'), cpYml: s.copied === 'yml' ? 'Copied' : 'Copy',
+      copyPy: () => this.copy('py'), copySh: () => this.copy('sh'), copyYml: () => this.copy('yml'),
+      hasToc: TOC.length > 0, tocTitle: v === 6 ? '帖子' : '目录',
+      toc: TOC.map(([id, l, lv]) => ({ l, cls: (lv === 3 ? 'l3 ' : '') + (active === id ? 'on' : ''), go: () => this.jump(id) })),
+      toTop: () => { if (this.sc) this.sc.scrollTo({ top: 0, behavior: 'smooth' }); },
+      pillLabel: (v === 4 ? '原文信息' : v === 6 ? '帖子' : '目录') + (h.lang ? (zh ? ' · 中文' : ' · English') : ''),
+      sheet: s.sheet && phone, openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),
+      states: S.map(([k, l]) => ({ label: l, cls: v === k ? 'on' : '', pick: () => this.setV(k) })),
+      toggleSkin: () => this.pref({ skin: s.skin === 'dark' ? 'light' : 'dark' }),
+      toggleMenu: () => this.setState({ menu: !s.menu }),
+      togglePt: () => this.setState({ pt: !s.pt }),
+      darkCls: s.skin === 'dark' ? 'on' : '', lightCls: s.skin === 'light' ? 'on' : '',
+      setDark: () => this.pref({ skin: 'dark' }), setLight: () => this.pref({ skin: 'light' }),
+      deskCls: phone ? '' : 'on', phoneCls: phone ? 'on' : '',
+      setDesk: () => this.pref({ dev: 'desk', sheet: false, menu: false }), setPhone: () => this.pref({ dev: 'phone' }),
+      sheetCls: s.sheet && phone ? 'on' : '', openSheetPt: () => this.pref({ dev: 'phone', sheet: !(s.sheet && phone) }),
+      menuCls: s.menu && phone ? 'on' : '', openMenu: () => this.pref({ dev: 'phone', menu: !(s.menu && phone) })
+    };
+  }
+}
+
+return Component; })() }
+};
+window.__bootProto();
+</script>
+</body>
+</html>
