@@ -197,7 +197,6 @@ nslookup duole.vip 223.5.5.5
 
 | 事项 | 在哪里操作 | 时间 |
 |---|---|---|
-| 好文共享的密码：`SHARE_PASSWORD`、`SHARE_COOKIE_SECRET` | Pages 项目 → **Settings** → **Variables and Secrets**（加密） | `/share/` 的密码锁上线前 |
-| 登录接口的速率限制规则 | 域名的 **Security** → **WAF** → Rate limiting rules（免费版有 1 条） | `/share/` 的密码锁上线前 |
+| 登录接口的速率限制规则（规则内容见 share.md §5.5） | 域名的 **Security** → **WAF** → Rate limiting rules（免费版有 1 条） | 尽快 |
 | `SHARE_CONTENT_TOKEN` | GitHub fine-grained token，只读 `ai-daily` | 密码锁上线**之后**，ai-daily 开始提供好文时 |
 | 图片迁到 R2，`img.duole.vip` | Cloudflare R2 | 2027 年 2 月 |

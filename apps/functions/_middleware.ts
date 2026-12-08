@@ -136,9 +136,13 @@ function isLocked(path: string): boolean {
 }
 
 export async function onRequest({ request, env, next }: Context): Promise<Response> {
-  const path = resolvedPath(new URL(request.url).pathname)
+  const rawPath = new URL(request.url).pathname
+  const path = resolvedPath(rawPath)
   if (!isLocked(path)) return next()
-  if (path === LOGIN_PATH) return login(request, env)
+  // Only the exact path logs in. The Cloudflare rate limiting rule (docs/design/share.md
+  // §5.5) matches this path literally, so /SHARE/__login or /%73hare/__login must not
+  // be a way around it; those fall through to the lock below like any other path.
+  if (rawPath === LOGIN_PATH) return login(request, env)
   if (!env.SHARE_PASSWORD || !env.SHARE_COOKIE_SECRET) return locked(request, path)
   if (!(await hasValidCookie(request, env as Required<Env>))) return locked(request, path)
 
