@@ -57,7 +57,17 @@ Neon 项目已经建好，区域是新加坡，配置在根目录的 `neon.ts`�
 
 ## 静态站（给国内读者）
 
-`vercel.app` 在大陆被封，所以公开页面另外生成一份静态站，放到 CDN 上。后台仍然部署在 Vercel，数据库和后端都不变。
+`vercel.app` 在大陆被封，所以公开页面另外生成一份静态站，部署到 Cloudflare Pages（项目名 `duole-ai-blog`，域名 `duole.vip`）。后台仍然部署在 Vercel，数据库和后端都不变。
+
+GitHub Actions 的 `deploy-static` 工作流负责构建和上传，以下情况会运行：
+
+- 向 `main` 推送
+- 每天北京时间 03:23，把后台新发布或修改的文章带上
+- 在 GitHub 的 Actions 页面手动运行（Run workflow）。在后台发完文章想马上上线时用这个
+
+它用到仓库 Secrets 里的 `SERVER_API_BASE`、`CLOUDFLARE_API_TOKEN`（只有 Cloudflare Pages: Edit 权限）和 `CLOUDFLARE_ACCOUNT_ID`。第一次运行时会自动创建 Pages 项目。运行失败时 GitHub 会发邮件。
+
+本地构建：
 
 ```powershell
 cd apps
@@ -65,7 +75,7 @@ $env:SERVER_API_BASE = "https://duole-ai-blog-api.onrender.com/api/v1"
 npm run build:static
 ```
 
-结果在 `apps/out/`，把整个目录上传到 CDN 就行。构建过程：
+结果在 `apps/out/`。构建过程：
 
 1. 先唤醒 Render 后端，最多等 3 分钟。
 2. 用 `STATIC_EXPORT=1` 运行 `next build`：每个公开页面生成一个 `index.html`，同时生成搜索用的 `search-index.json`。
