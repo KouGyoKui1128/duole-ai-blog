@@ -65,6 +65,8 @@ GitHub Actions 的 `deploy-static` 工作流负责构建和上传，以下情况
 - 每天北京时间 03:23，把后台新发布或修改的文章带上
 - 在 GitHub 的 Actions 页面手动运行（Run workflow）。在后台发完文章想马上上线时用这个
 
+域名、DNS 和 Cloudflare 的配置记录见 [DOMAIN.md](DOMAIN.md)。
+
 它用到仓库 Secrets 里的 `SERVER_API_BASE`、`CLOUDFLARE_API_TOKEN`（只有 Cloudflare Pages: Edit 权限）和 `CLOUDFLARE_ACCOUNT_ID`。第一次运行时会自动创建 Pages 项目。运行失败时 GitHub 会发邮件。
 
 本地构建：
