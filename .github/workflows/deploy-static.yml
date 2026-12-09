@@ -11,7 +11,8 @@ on:
   # so rebuild once a day to pick them up. UTC 19:23 is 03:23 in Beijing.
   schedule:
     - cron: "23 19 * * *"
-  # Sent by ai-daily after each batch of shared articles (not wired up yet).
+  # Sent by ai-daily: its site workflow after each batch of shared articles, and its
+  # share-notify workflow after the author hand-edits site/share/ and pushes.
   repository_dispatch:
     types: [share-updated]
 

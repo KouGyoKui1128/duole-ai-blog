@@ -2,7 +2,7 @@
 
 在博客里加一个只有作者（和作者给了密码的朋友）能看的阅读区"好文共享"：每 3 天自动收录一批 AI 技术好文，英文文章附中文全文翻译，中英同页切换。同时把公开博客的静态站搬到 Cloudflare Pages 上，解决 `vercel.app` 在大陆被封的问题。
 
-- 状态：设计已确认（2026-12-07），尚未实现
+- 状态：设计已确认（2026-12-07）。第一期的部署和 `/share/` 已于 2026-12-08 上线，第二期（内容流水线）已于 2026-12-09 上线；图片迁 R2、部署失败告警（§3.3 第 6 步）和第三期 X 爬虫还没做
 - 读者：实现这个项目的人或 agent
 - 内容从哪里来（抓取、筛选、全文、翻译、X）见 ai-daily 仓库 `docs/design.md` §15。本文件管"内容到了之后怎么上站、怎么锁住"，以及这一期顺带做的部署和图片改造
 - 术语见仓库根目录 `GLOSSARY.md`（好文共享、好文）
@@ -13,7 +13,7 @@
 
 - 导航栏多一项"好文共享"（`/share/`）。点进去先看到密码页，页面上写明版权提示；输入作者设置的密码后才能阅读，登录状态记住 30 天
 - 锁是**真的锁**：没有密码，任何途径（直接访问页面、页面数据文件、搜索索引、GitHub 仓库、Actions 日志、Vercel 版站点）都拿不到好文的全文
-- 每 3 天自动更新一批，约 30 篇。站上保留最近 6 个月
+- 每 3 天自动更新一批，每批最多 10 篇，宁缺毋滥（其中论文最多 2 篇、中文社区最多 5 篇）。站上保留最近 6 个月
 - 英文好文中英同页切换，默认中文；中文好文只显示中文
 - 公开博客整体部署到 Cloudflare Pages，主域名国内外都能打开；部署全部自动化，不再手动上传 `out/`
 - 后台图片从 Vercel Blob 迁到 Cloudflare R2，回国后在大陆也能上传
@@ -33,8 +33,11 @@
 【ai-daily（私有仓库）· GitHub Actions】
   每天：抓取 → 去重 → 打分 ─┬→ 飞书日报（不变）
                             └→ 网站候选池
-  每 3 天：取前 30 篇 → 全文 / 翻译 → 写 site/share/**.md → 提交到 ai-daily
-          → repository_dispatch 通知 duole-ai-blog 部署
+  每天 09:17 检查是否到期（每 3 天一批），到期时：
+    粗选 30 篇 → 读全文、大模型评审 → 精选最多 10 篇 → 翻译 → 写 site/share/**.md
+    → 提交到 ai-daily → repository_dispatch（share-updated）通知 duole-ai-blog 部署
+    → 飞书卡片
+  作者手改 site/share/ 并推送到 master → share-notify 通知 duole-ai-blog 部署
 
 【作者的电脑 · 每天】X 爬虫 → 候选 JSON 推到 ai-daily（详见 ai-daily §15）
 
@@ -87,7 +90,7 @@ DNS 记录：
 | `push` 到 `main` | 代码改动上线 |
 | `workflow_dispatch` | 手动重新部署 |
 | `schedule`：每天 `cron: "23 19 * * *"`（UTC 19:23 = 北京 03:23） | 把作者在后台发布或修改的文章带上（后台改的是数据库，不会触发推送） |
-| `repository_dispatch`，类型 `share-updated` | ai-daily 每批好文提交后立即部署 |
+| `repository_dispatch`，类型 `share-updated` | ai-daily 每批好文提交后立即部署（`site` workflow 发出）；作者手改 `site/share/` 推送后也会触发（`share-notify` workflow 发出） |
 
 `concurrency: { group: deploy-static, cancel-in-progress: false }`，防止两次部署重叠。
 
@@ -145,7 +148,7 @@ DNS 记录：
 
 ### 4.2 列表页
 
-- 按批次分组，最新批次在最上面，组标题是批次日期（如"12 月 7 日 · 30 篇"）
+- 按批次分组，最新批次在最上面，组标题是批次日期和篇数（如"12 月 9 日 · 8 篇"）
 - 每条：中文标题（英文好文另起一行小字显示原标题）、来源、作者、标签、一句话中文摘要、是否有全文的标记（全文 / 仅摘要 / 论文摘要）
 - 筛选（在浏览器里完成）：来源类型（论文 / 实验室博客 / Hacker News / X / 中文社区）和标签
 - 搜索框：读取 `/share/search-index.json`，在浏览器里搜索标题、摘要和正文。**和全站 Ctrl K 搜索是两套**：全站搜索的 `search-index.json` 里永远不包含好文
@@ -183,7 +186,7 @@ DNS 记录：
 ### 4.6 保留期与文件数
 
 - 构建时只收录批次日期在最近 **6 个月**以内的好文（常量写在 `lib/share.ts`）。更早的 Markdown 仍保留在 ai-daily 仓库里，不上站
-- 估算：每 3 天 30 篇，6 个月约 1800 篇。每篇导出约 2 个文件（`index.html` + RSC 数据 `.txt`），约 3600 个；加上博客本身，远低于 Pages 单次部署 2 万个文件的上限
+- 估算：每 3 天最多 10 篇，6 个月约 600 篇。每篇导出约 2 个文件（`index.html` + RSC 数据 `.txt`），约 1200 个；加上博客本身，仍远低于 Pages 单次部署 2 万个文件的上限
 
 ## 5. 密码锁（Pages Functions 中间件）
 
@@ -315,7 +318,9 @@ arxiv:                       # 只有 arXiv 论文才有
 | 部署工作流失败 | duole-ai-blog 的 `deploy-static` | 飞书红色卡片 + Actions 链接 |
 | 好文批次失败 / 部分失败 | ai-daily（见 ai-daily §15） | 飞书红色卡片 |
 | X 爬虫失败（登录失效、要求验证、代理不通） | 作者电脑上的 X 爬虫（见 ai-daily §15） | 飞书红色卡片 |
-| 好文批次成功 | ai-daily | 一张简短的"好文共享已更新 · N 篇"卡片，带 `/share/` 链接 |
+| 好文批次成功 | ai-daily | 一张简短的"📚 好文共享已更新 · N 篇"卡片，带 `/share/` 链接 |
+| 到期但没有文章过精选分数线 | ai-daily | 一张灰色的"本批无新好文"卡片（不发布批次，也不通知部署） |
+| 手改 `site/share/` 推送后没能通知部署 | ai-daily 的 `share-notify` | 飞书红色卡片；修好后在 Actions 里重跑 `share-notify` 重发通知 |
 
 ## 9. 后台在大陆的访问
 
@@ -330,8 +335,8 @@ arxiv:                       # 只有 arXiv 论文才有
 |---|---|
 | 2026 年 12 月 | 腾讯云实名认证 → NS 迁到 Cloudflare；本设计和 ai-daily §15 定稿 |
 | 2027 年 1 月 | **第一期 · 基础设施**：建 Pages 项目、`deploy-static` 工作流、公开博客上 CF Pages、绑定 `admin` 子域名；`/share/` 骨架（路由机制、列表页、好文页、密码中间件、私有搜索、防泄露），用几篇手写的 Markdown 测试 |
-| 2027 年 2 月 | 第一期收尾：**图片迁 R2**（涉及线上数据，单独留时间）。**第二期 · 内容流水线**（ai-daily §15） |
-| 2027 年 3 月 | **第三期 · X 爬虫**（ai-daily §15）。整体在海外跑稳，观察 2–3 个批次 |
+| 2027 年 2 月 | 第一期收尾：**图片迁 R2**（涉及线上数据，单独留时间）。**第二期 · 内容流水线**（ai-daily §15）——**已于 2026-12-09 完成上线**，比原计划提前 |
+| 2027 年 3 月 | **第三期 · X 爬虫**（ai-daily §15），**还没做**。整体在海外跑稳，观察 2–3 个批次 |
 | 2027 年 4 月初 | 缓冲：修问题；配好电脑上的代理（Clash TUN）；回国前最后检查 R2 上传、部署和告警 |
 | 回国后第一周 | §9 的实测，决定后台是否需要启用预案 |
 
@@ -342,7 +347,7 @@ arxiv:                       # 只有 arXiv 论文才有
 1. 腾讯云购买 `.vip` 域名并完成实名认证
 2. 注册 Cloudflare 账号，添加站点，到腾讯云把 NS 改成 CF 给的地址（先关 DNSSEC）
 3. 在 Cloudflare 创建 API token（Account → Cloudflare Pages → Edit），记下 Account ID
-4. 在 GitHub 创建两个 fine-grained token：
+4. 在 GitHub 创建两个 fine-grained token（**2026-12-09 已建好并实测通过**：ai-daily 的 dispatch 能触发本仓库的 `deploy-static`，`deploy-static` 能拉取私有的 ai-daily）：
    - `SHARE_CONTENT_TOKEN`：仓库 `ai-daily`，Contents: Read-only → 填进 duole-ai-blog 的 Secrets
    - `BLOG_DISPATCH_TOKEN`：仓库 `duole-ai-blog`，Contents: Read and write（`repository_dispatch` 需要）→ 填进 ai-daily 的 Secrets
 5. 把 §3.3 的其余 Secrets 填进 duole-ai-blog
@@ -385,8 +390,10 @@ arxiv:                       # 只有 arXiv 论文才有
 | 5 | URL 用不透明 ID | 公开仓库的 Actions 日志会列出路由 |
 | 6 | 主要自己用，偶尔把密码给朋友；改密码即全员退出 | 收回权限最简单 |
 | 7 | 存 Markdown 文件，不进数据库；中英同页切换；站上保留 6 个月 | 后台不受影响；文件数减半；控制在 Pages 上限内 |
-| 8 | 每 3 天一批，每批 30 篇 | 作者的阅读节奏 |
+| 8 | 每 3 天一批，每批 30 篇 | 作者的阅读节奏（已被第 13 条修订） |
 | 9 | 公开博客整体搬到 CF Pages，Direct Upload + Actions 自动部署 | `vercel.app` 在大陆被封；构建需要唤醒 Render 和拉私有内容 |
 | 10 | 域名在腾讯云买 `.vip`，DNS 托管到 Cloudflare，不备案 | 根域名绑定 Pages 需要 CF 托管 DNS |
 | 11 | 后台用 `admin` 子域名，图片迁到 R2，后台整体迁 CF 只作为预案 | 作者回国后长期在国内；先实测再决定是否投入 |
 | 12 | 正文图片直接引用原站地址 | 不占 Pages 文件数和仓库体积，个人使用可接受偶尔失效 |
+| 13 | （2026-12-09 修订第 8 条）每批最多 10 篇，读全文按精选标准评审后入选；论文最多 2 篇、中文最多 5 篇 | 作者要质量不要数量；论文需要精读，只收一小部分 |
+| 14 | §6 文件格式或 `apps/lib/share.ts` 的规则有改动时，要同步改 ai-daily 的 `site/writer.py` 和 `tests/fixtures/share-samples/` | 两边各自校验同一份格式 |
