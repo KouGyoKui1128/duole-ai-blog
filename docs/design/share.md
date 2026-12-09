@@ -2,7 +2,7 @@
 
 在博客里加一个只有作者（和作者给了密码的朋友）能看的阅读区"好文共享"：每 3 天自动收录一批 AI 技术好文，英文文章附中文全文翻译，中英同页切换。同时把公开博客的静态站搬到 Cloudflare Pages 上，解决 `vercel.app` 在大陆被封的问题。
 
-- 状态：设计已确认（2026-12-07）。第一期的部署和 `/share/` 已于 2026-12-08 上线，第二期（内容流水线）已于 2026-12-09 上线；图片迁 R2、部署失败告警（§3.3 第 6 步）和第三期 X 爬虫还没做
+- 状态：设计已确认（2026-12-07）。第一期的部署和 `/share/` 已于 2026-12-08 上线，第二期（内容流水线）已于 2026-12-09 上线；部署失败告警（§3.3 第 6 步）已于 2026-12-09 加上；图片迁 R2 和第三期 X 爬虫还没做
 - 读者：实现这个项目的人或 agent
 - 内容从哪里来（抓取、筛选、全文、翻译、X）见 ai-daily 仓库 `docs/design.md` §15。本文件管"内容到了之后怎么上站、怎么锁住"，以及这一期顺带做的部署和图片改造
 - 术语见仓库根目录 `GLOSSARY.md`（好文共享、好文）
@@ -101,7 +101,7 @@ DNS 记录：
 3. 复制到 `apps/content/share/`，然后删掉临时目录。`apps/content/share/` 写进 `.gitignore`，确保它永远不会被提交。日志里只打印文件个数
 4. `npm ci`，然后 `npm run build:static`（`SERVER_API_BASE` 用 secret）
 5. `npx wrangler pages deploy out --project-name <项目名> --branch main`，在 `apps/` 目录下运行，这样 `apps/functions/` 会被一起部署。需要 secret `CLOUDFLARE_API_TOKEN`（只给 Pages 编辑权限）和 `CLOUDFLARE_ACCOUNT_ID`
-6. `if: failure()`：往飞书群发红色告警卡片（复用 ai-daily 那个群的 Webhook，secret 同名），附 Actions 运行链接（**还没做**，见 §10）
+6. `if: failure() || cancelled()`（超时也算）：`.github/scripts/feishu-alert.mjs` 往飞书群发红色告警卡片（复用 ai-daily 那个群的 Webhook，secret 同名），写明触发方式、提交、失败的步骤，附 Actions 运行链接。没设 `FEISHU_WEBHOOK_URL` 时只在日志里警告。手动运行时勾选 `test_alert` 会直接失败，用来测试这张卡片
 
 **公开仓库的 Actions 日志也是公开的**，所以：
 

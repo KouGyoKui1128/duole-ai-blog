@@ -7,6 +7,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      test_alert:
+        description: "只测试失败告警：不构建也不部署，直接失败并发飞书卡片"
+        type: boolean
+        default: false
   # Articles published in the admin change the database, not the repository,
   # so rebuild once a day to pick them up. UTC 19:23 is 03:23 in Beijing.
   schedule:
@@ -39,10 +44,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Fail on purpose to test the alert
+        id: test_alert
+        if: inputs.test_alert
+        run: |
+          echo "::error::test_alert is on: failing so the Feishu alert can be checked"
+          exit 1
+
       # The shared articles' full text lives only in the private ai-daily repository,
       # because this repository and its Actions logs are public (docs/design/share.md §6).
       # Nothing below prints their contents: the copy is quiet and only counts files.
       - name: Fetch the 好文共享 articles
+        id: fetch_share
         if: env.SHARE_CONTENT_TOKEN != ''
         uses: actions/checkout@v4
         with:
@@ -53,6 +66,7 @@ jobs:
           persist-credentials: false
 
       - name: Place the 好文共享 articles
+        id: place_share
         if: env.SHARE_CONTENT_TOKEN != ''
         run: |
           rm -rf content/share
@@ -70,14 +84,18 @@ jobs:
           cache: npm
           cache-dependency-path: apps/package-lock.json
 
-      - run: npm ci
+      - name: Install dependencies
+        id: npm_ci
+        run: npm ci
 
       - name: Build static site
+        id: build
         run: npm run build:static
         env:
           SERVER_API_BASE: ${{ secrets.SERVER_API_BASE }}
 
       - name: Create the Pages project on first run
+        id: pages_project
         run: |
           if npx wrangler pages project list --json | grep -q "\"$PAGES_PROJECT\""; then
             echo "Pages project $PAGES_PROJECT exists"
@@ -91,7 +109,21 @@ jobs:
       # --branch main makes this the production deployment, whatever triggered it.
       # Run from apps/, wrangler also uploads apps/functions (the 好文共享 lock).
       - name: Deploy to Cloudflare Pages
+        id: deploy
         run: npx wrangler pages deploy out --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # A red card in the ai-daily Feishu group (docs/design/share.md §8). Also runs when the job
+      # is cancelled, which is how a run that hits timeout-minutes ends. The step ids above let
+      # the card name the step that failed.
+      - name: Alert on failure
+        if: failure() || cancelled()
+        working-directory: ${{ github.workspace }}
+        run: node .github/scripts/feishu-alert.mjs
+        env:
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          JOB_STATUS: ${{ job.status }}
+          STEPS_JSON: ${{ toJSON(steps) }}
