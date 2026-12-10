@@ -90,7 +90,7 @@ export const SECTION_COPY: Record<ArticleLanguage, SectionCopy> = {
   zh: {
     path: "/blog",
     title: "博客",
-    intro: "AI Agent 学习笔记与技术分享",
+    intro: "AI 项目实践记录，以及值得细读的英文文章",
     filterByLanguage: "按语言筛选",
     allLanguages: "全部",
     allTags: "全部标签",

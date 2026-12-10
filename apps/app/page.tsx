@@ -8,7 +8,6 @@ import { Header } from "@/components/layout/header"
 import { ArrowIcon } from "@/components/site/arrow-icon"
 import { CopyEmailButton } from "@/components/site/copy-button"
 import { getLatestArticles, getProjects, getResume } from "@/lib/content"
-import { articleCoverKind } from "@/lib/cover-art"
 import { renderAtRequestTime } from "@/lib/public-api"
 
 const HOME_ARTICLE_COUNT = 5
@@ -23,14 +22,6 @@ export default async function HomePage() {
     getResume(),
   ])
   const projects = projectPage.items
-  const rows = articles.map((article) => ({
-    slug: article.slug,
-    language: article.language,
-    title: article.title,
-    publishedAt: article.published_at,
-    readTime: article.read_time,
-    coverKind: articleCoverKind(article.tags),
-  }))
 
   return (
     <>
@@ -45,7 +36,7 @@ export default async function HomePage() {
                 构建 <em>AI Agent</em>，<br />把过程写下来。
               </h1>
               <p className="lead">
-                我是 {resume?.name || "DuoLe"}。这里有我做过的项目、学习 LangChain 与 LangGraph 的笔记，以及我的简历。
+                我是 {resume?.name || "DuoLe"}。这里记录我用 AI 做项目的过程，也收录值得细读的英文文章。
               </p>
               <div className="cta">
                 <Link className="btn solid" href="/projects">看项目 <ArrowIcon /></Link>
@@ -68,13 +59,13 @@ export default async function HomePage() {
             </section>
           ) : null}
 
-          {rows.length > 0 ? (
+          {articles.length > 0 ? (
             <section className={projects.length > 0 ? "wrap sec-tail" : "wrap sec"}>
               <div className="sec-head">
                 <h2 className="serif">最新文章</h2>
                 <Link className="more" href="/blog">全部文章</Link>
               </div>
-              <ArticleRows rows={rows} />
+              <ArticleRows articles={articles} />
             </section>
           ) : null}
 

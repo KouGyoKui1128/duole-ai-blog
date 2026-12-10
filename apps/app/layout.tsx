@@ -37,7 +37,7 @@ const themeScript = `try{if(localStorage.getItem("duole-theme")==="light")docume
 
 export const metadata: Metadata = {
   title: { default: "DuoLe 个人站", template: "%s · DuoLe" },
-  description: "AI Agent 项目、LangChain 与 LangGraph 学习笔记，以及我的简历",
+  description: "用 AI 做项目的实践记录，以及值得细读的英文文章",
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
