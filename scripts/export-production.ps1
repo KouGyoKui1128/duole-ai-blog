@@ -30,7 +30,7 @@ param(
     # 导出文件保存的目录，必须在仓库外面，默认是仓库旁边的 duole-ai-blog-backups
     [string]$OutputDir = "",
     # 需要下载的图片地址前缀（正则）
-    [string]$ImageUrlPrefix = 'https://[a-z0-9]+\.public\.blob\.vercel-storage\.com/'
+    [string]$ImageUrlPrefix = 'https://(?:img\.duole\.vip|[a-z0-9]+\.public\.blob\.vercel-storage\.com)/'
 )
 
 $ErrorActionPreference = "Stop"

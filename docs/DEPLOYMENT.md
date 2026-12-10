@@ -7,7 +7,7 @@
 | 前端 | Vercel Hobby | Root Directory 设为 `apps` |
 | 后端 | Render Free | 配置见仓库根目录的 `render.yaml` |
 | 数据库 | Neon Free | 不要用 Render 的免费数据库，它 30 天后到期 |
-| 图片 | Vercel Blob | 由浏览器直传，不经过后端 |
+| 图片 | Cloudflare R2 | 由浏览器直传，不经过后端 |
 
 ## 部署顺序
 
@@ -36,7 +36,9 @@ Neon 项目已经建好，区域是新加坡，配置在根目录的 `neon.ts`�
 
 - `SERVER_API_BASE`: `https://<服务名>.onrender.com/api/v1`
 
-然后在项目的 Storage 页面创建 Blob 存储（访问方式选 Public）并连接到项目，Vercel 会自动设置 `BLOB_STORE_ID` 和 `BLOB_WEBHOOK_PUBLIC_KEY`。连接后重新部署一次。
+- `R2_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_BUCKET`、`R2_PUBLIC_BASE`: 上传图片用，只勾 Production。R2 的设置见 [DOMAIN.md](DOMAIN.md)
+
+改了环境变量要重新部署才生效。
 
 ### 4. 上线检查
 
@@ -48,7 +50,7 @@ Neon 项目已经建好，区域是新加坡，配置在根目录的 `neon.ts`�
 ## 免费档的限制
 
 - Render 免费实例闲置 15 分钟后休眠，唤醒约需 1 分钟。访问过的公开页面有缓存，不受影响；从没被访问过的页面、后台登录和搜索要等它唤醒。
-- Render 免费实例的本地磁盘不持久，所以图片存在 Vercel Blob。
+- Render 免费实例的本地磁盘不持久，所以图片存在 Cloudflare R2。
 - Vercel Hobby 仅限个人非商业用途。
 
 ## 后续部署
@@ -81,7 +83,7 @@ npm run build:static
 
 1. 先唤醒 Render 后端，最多等 3 分钟。
 2. 用 `STATIC_EXPORT=1` 运行 `next build`：每个公开页面生成一个 `index.html`，同时生成搜索用的 `search-index.json`。
-3. 把页面用到的 Vercel Blob 图片下载到 `out/media/`，页面里的图片地址已在构建时改成 `/media/...`。数据库里的地址不变。
+3. R2 的图片（`img.duole.vip`）直接引用。还没迁移的 Vercel Blob 图片下载到 `out/media/`，页面里的地址在构建时改成 `/media/...`，数据库里的地址不变。
 
 和 Vercel 版本的区别：
 
@@ -100,7 +102,7 @@ powershell -ExecutionPolicy Bypass -File scripts\export-production.ps1
 - 需要先在仓库根目录运行过 `neon env pull`。脚本读取 `.env.local` 里的 `DATABASE_URL_UNPOOLED`，本机要装有 PostgreSQL 客户端，版本不能低于线上库。
 - 生成 `duole-blog-<时间>.zip`，默认保存在仓库旁边的 `duole-ai-blog-backups/` 目录。里面有:
   - `database.dump`: 整个数据库
-  - `images/`: 数据库里引用的 Vercel Blob 图片，路径和原来一样（`articles/...`、`projects/...`）
+  - `images/`: 数据库里引用的 R2 和 Vercel Blob 图片，路径和原来一样（`articles/...`、`projects/...`）
   - `manifest.json`: 导出时间、各表行数、图片下载结果
 - 导出文件包含作者邮箱和密码哈希，脚本不允许保存到仓库里，也不要发给别人。
 - 退出码 0 表示成功；2 表示有图片没下载成功，失败的地址列在 `manifest.json` 的 `images.failed` 里。
@@ -112,15 +114,19 @@ powershell -ExecutionPolicy Bypass -File scripts\export-production.ps1
 
    ```bash
    unzip duole-blog-<时间>.zip -d export
-   pg_restore --no-owner --no-acl --exit-on-error --dbname "$DATABASE_URL" export/database.dump
+   pg_restore --no-owner --no-acl --file=- export/database.dump \
+     | sed '/^ALTER TABLE ONLY .* SET (pg_attver=[0-9]*);/d' \
+     | psql -v ON_ERROR_STOP=1 --single-transaction "$DATABASE_URL"
    ```
+
+   中间的 `sed` 去掉 Neon 特有的 `pg_attver` 设置。普通 PostgreSQL 不认识它，直接用 `pg_restore --dbname` 还原会失败。
 
    作者账号和密码原样保留，之后 `AUTHOR_EMAIL` 和 `AUTHOR_PASSWORD` 不再起作用。
 
 2. 把 `export/images/` 里的文件复制到新服务器存放图片的目录。
-3. 把数据里的 Blob 地址换成新地址。下面以 `/uploads/` 为例，实际按新服务器的图片路径填写:
+3. 把数据里的图片地址换成新地址。继续用 R2 的话跳过这步。下面以 `/uploads/` 为例，实际按新服务器的图片路径填写:
 
    ```sql
-   UPDATE articles SET content = regexp_replace(content, 'https://[a-z0-9]+\.public\.blob\.vercel-storage\.com/', '/uploads/', 'g');
-   UPDATE projects SET cover_url = regexp_replace(cover_url, 'https://[a-z0-9]+\.public\.blob\.vercel-storage\.com/', '/uploads/', 'g') WHERE cover_url IS NOT NULL;
+   UPDATE articles SET content = regexp_replace(content, 'https://(img\.duole\.vip|[a-z0-9]+\.public\.blob\.vercel-storage\.com)/', '/uploads/', 'g');
+   UPDATE projects SET cover_url = regexp_replace(cover_url, 'https://(img\.duole\.vip|[a-z0-9]+\.public\.blob\.vercel-storage\.com)/', '/uploads/', 'g') WHERE cover_url IS NOT NULL;
    ```

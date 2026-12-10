@@ -17,6 +17,7 @@
 | 访问地址 | `https://duole.vip`；`https://duole-ai-blog.pages.dev` 也能打开 |
 | `www.duole.vip` | 301 跳转到 `https://duole.vip`，路径和参数保留 |
 | 后台 | Vercel：`https://admin.duole.vip/admin/login`（2026-12-08 绑定）。旧地址 `https://duole-ai-blog.vercel.app` 仍可用，但国内打不开。这个域名的 `robots.txt` 禁止所有抓取 |
+| 图片 | Cloudflare R2 bucket `duole-media`，公开地址 `https://img.duole.vip`（2026-12-10，见第十三节） |
 | 后端 | Render：`https://duole-ai-blog-api.onrender.com`，没有改动 |
 
 访问链路：
@@ -152,7 +153,7 @@ token 只显示一次，复制后直接填进 GitHub（见下一节），不要�
 
 | 名称 | 指向 | 代理 | 时间 |
 |---|---|---|---|
-| `img.duole.vip` | R2 bucket 的自定义域名（在 R2 设置里添加，自动建记录） | 由 R2 管理 | 图片迁到 R2 时 |
+| `img.duole.vip` | R2 bucket 的自定义域名（在 R2 设置里添加，自动建记录） | 由 R2 管理 | 2026-12-10 已添加 |
 
 ## 十、后台域名 `admin.duole.vip`（2026-12-08）
 
@@ -197,6 +198,28 @@ nslookup duole.vip 223.5.5.5
 
 | 事项 | 在哪里操作 | 时间 |
 |---|---|---|
-| 登录接口的速率限制规则（规则内容见 share.md §5.5） | 域名的 **Security** → **WAF** → Rate limiting rules（免费版有 1 条） | 尽快 |
-| `SHARE_CONTENT_TOKEN` | GitHub fine-grained token，只读 `ai-daily` | 密码锁上线**之后**，ai-daily 开始提供好文时 |
-| 图片迁到 R2，`img.duole.vip` | Cloudflare R2 | 2027 年 2 月 |
+| 把旧图片从 Vercel Blob 迁到 R2 | 本地运行脚本（第十三节） | 新的上传代码上线后 |
+| 断开并删除 Vercel Blob | Vercel 项目的 Storage | 迁移后观察两周 |
+
+## 十三、图片存储 R2（2026-12-10）
+
+| 项目 | 设置 |
+|---|---|
+| bucket | `duole-media`，Standard 存储，不设 jurisdiction |
+| 公开地址 | Settings → Custom Domains：`img.duole.vip`。r2.dev 地址保持关闭 |
+| CORS | 只允许 `https://admin.duole.vip` 和 `http://localhost:3000` 用 PUT，允许的请求头是 `Content-Type` 和 `Cache-Control` |
+| 密钥 | R2 的 API token，权限 Object Read & Write，只限 `duole-media`。填在 Vercel 的环境变量和本机的 `apps/.env.local` |
+
+上传时，后台先向 Vercel 上的 `/api/uploads` 要一个 5 分钟有效的地址，浏览器再把图片直接传到 `<账号 ID>.r2.cloudflarestorage.com`。图片类型和大小都签在地址里，不符的会被 R2 拒绝。所以要从 `admin.duole.vip` 进后台上传，旧的 `vercel.app` 地址不行。
+
+**更换密钥**：在 R2 → Overview → API Tokens 里新建一个，更新 Vercel 和 `apps/.env.local`，重新部署 Vercel，确认能上传后再删旧的。
+
+**迁移旧图片**：先备份，再依次运行下面的命令。第二条只查看，不做改动；第三条复制图片并修改数据库。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\export-production.ps1
+node apps\scripts\migrate-images-to-r2.mjs
+node apps\scripts\migrate-images-to-r2.mjs --apply
+```
+
+脚本不删除 Blob 里的图片。改数据库之前会在备份目录里生成 `undo-r2-migration-<时间>.sql`，需要撤销时用 `psql` 对线上库运行它。迁移后运行一次 `deploy-static`，静态站才会用上新地址。

@@ -11,7 +11,7 @@
 ```mermaid
 flowchart LR
     U[Browser] --> F[Next.js apps]
-    U --> S[(Vercel Blob images)]
+    U --> S[(Cloudflare R2 images)]
     F --> B[FastAPI backend]
     B --> D[(PostgreSQL)]
     B -. optional .-> R[(Redis cache)]

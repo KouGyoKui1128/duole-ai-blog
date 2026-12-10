@@ -1,33 +1,35 @@
-import { issueSignedToken } from "@vercel/blob"
-import { handleUploadPresigned, type HandleUploadPresignedBody } from "@vercel/blob/client"
 import { NextResponse } from "next/server"
 
+import { presignUpload } from "@/lib/r2"
 import { isAuthorSession } from "@/lib/server-api"
 
-const ALLOWED_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+const EXTENSIONS = new Map([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"],
+  ["image/gif", "gif"],
+])
+const FOLDERS = ["articles", "projects"]
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-const IMAGE_PATHNAME = /^(articles|projects)\/[\w-]+\.(jpg|jpeg|png|webp|gif)$/
 
+function refuse(detail: string, status: number): NextResponse {
+  return NextResponse.json({ detail }, { status })
+}
+
+/** Gives the Author a short-lived address to upload one image straight to R2. */
 export async function POST(request: Request): Promise<NextResponse> {
-  if (!(await isAuthorSession(request.headers.get("cookie")))) {
-    return NextResponse.json({ error: "请先登录" }, { status: 401 })
-  }
+  if (!(await isAuthorSession(request.headers.get("cookie")))) return refuse("请先登录", 401)
+
+  const { folder, contentType, size } = (await request.json().catch(() => null)) ?? {}
+  const extension = EXTENSIONS.get(contentType)
+  if (!FOLDERS.includes(folder)) return refuse("不支持的图片路径", 400)
+  if (!extension) return refuse("只支持 JPG、PNG、WebP 和 GIF 图片", 400)
+  if (!Number.isInteger(size) || size <= 0) return refuse("图片是空的", 400)
+  if (size > MAX_IMAGE_BYTES) return refuse("图片不能超过 5 MB", 400)
 
   try {
-    const result = await handleUploadPresigned({
-      body: (await request.json()) as HandleUploadPresignedBody,
-      request,
-      getSignedToken: async (pathname) => {
-        if (!IMAGE_PATHNAME.test(pathname)) throw new Error("不支持的图片路径")
-
-        const limits = { allowedContentTypes: ALLOWED_CONTENT_TYPES, maximumSizeInBytes: MAX_IMAGE_BYTES }
-        const token = await issueSignedToken({ pathname, operations: ["put"], ...limits })
-        return { token, urlOptions: limits }
-      },
-    })
-    return NextResponse.json(result)
+    return NextResponse.json(await presignUpload(`${folder}/${crypto.randomUUID()}.${extension}`, contentType, size))
   } catch (error) {
-    const message = error instanceof Error ? error.message : "图片上传失败"
-    return NextResponse.json({ error: message }, { status: 500 })
+    return refuse(error instanceof Error ? error.message : "图片上传失败", 500)
   }
 }

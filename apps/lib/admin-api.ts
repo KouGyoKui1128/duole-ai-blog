@@ -1,7 +1,6 @@
-import { uploadPresigned } from "@vercel/blob/client"
-
 import { CLIENT_API_BASE as API_BASE } from "@/lib/api-base"
 import type { ArticleLanguage } from "@/lib/article-language"
+import type { PresignedUpload } from "@/lib/r2"
 
 export interface CurrentUser {
   id: number
@@ -246,13 +245,21 @@ export async function createArticle(payload: ArticlePayload & { is_public: boole
   })
 }
 
-async function uploadImage(folder: string, file: File): Promise<UploadedImageItem> {
-  const extension = file.name.split(".").pop()?.toLowerCase() || "png"
-  const blob = await uploadPresigned(`${folder}/${crypto.randomUUID()}.${extension}`, file, {
-    access: "public",
-    handleUploadUrl: "/api/uploads",
+async function uploadImage(folder: "articles" | "projects", file: File): Promise<UploadedImageItem> {
+  const res = await fetch("/api/uploads", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ folder, contentType: file.type, size: file.size }),
   })
-  return { url: blob.url }
+  if (!res.ok) throw new Error(await readErrorMessage(res))
+
+  const { uploadUrl, headers, url } = (await res.json()) as PresignedUpload
+  // Straight to R2. A blocked or dropped connection rejects instead of returning a status.
+  const stored = await fetch(uploadUrl, { method: "PUT", headers, body: file }).catch(() => null)
+  if (!stored) throw new Error("图片上传失败：连不上图片存储，请检查网络后重试")
+  if (!stored.ok) throw new Error(`图片上传失败：图片存储返回 ${stored.status}`)
+  return { url }
 }
 
 export async function uploadArticleImage(file: File): Promise<UploadedImageItem> {

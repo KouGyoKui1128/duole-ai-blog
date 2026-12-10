@@ -57,7 +57,7 @@ npm run dev
 
 - 管理端 API 通过 `lib/admin-api.ts` 请求本站的 `/api/v1`，由 `next.config.ts` 转发到后端
 - 公开页面通过 `lib/public-api.ts` 读取 `SERVER_API_BASE`，数据缓存 60 秒
-- 图片由浏览器直传 Vercel Blob，`app/api/uploads/route.ts` 校验作者身份后发放上传令牌
+- 图片由浏览器直传 Cloudflare R2，`app/api/uploads/route.admin.ts` 校验作者身份后签发 5 分钟有效的上传地址
 - 文章正文由 `components/blog/markdown-content.tsx` 渲染 Markdown 和代码高亮
 - 博客、项目、搜索和后台文章/项目列表已支持分页；分页控件会保留在 URL 中
 - 中文文章在 `/blog`，英文文章在 `/english`，共用 `components/blog/article-index.tsx` 和 `article-detail.tsx`，界面文案在 `lib/article-language.ts`
