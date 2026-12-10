@@ -25,6 +25,7 @@ export default async function HomePage() {
   const projects = projectPage.items
   const rows = articles.map((article) => ({
     slug: article.slug,
+    language: article.language,
     title: article.title,
     publishedAt: article.published_at,
     readTime: article.read_time,

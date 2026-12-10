@@ -3,10 +3,12 @@
 import Link from "next/link"
 import { useRef } from "react"
 
+import { articlePath, type ArticleLanguage } from "@/lib/article-language"
 import { paintCover, type CoverKind } from "@/lib/cover-art"
 
 export interface ArticleRow {
   slug: string
+  language: ArticleLanguage
   title: string
   publishedAt: string
   readTime: number
@@ -44,9 +46,9 @@ export function ArticleRows({ rows }: { rows: ArticleRow[] }) {
     <>
       <div className="rows" onPointerMove={movePeek} onPointerLeave={hidePeek}>
         {rows.map((row) => (
-          <Link key={row.slug} className="prow" href={`/blog/${row.slug}`} onPointerEnter={(event) => showPeek(event, row)}>
-            <span className="label">{row.publishedAt}</span>
-            <span className="t">{row.title}</span>
+          <Link key={row.slug} className="prow" href={articlePath(row)} onPointerEnter={(event) => showPeek(event, row)}>
+            <span className="label">{row.publishedAt}{row.language === "en" ? " · EN" : ""}</span>
+            <span className="t" lang={row.language === "en" ? "en" : undefined}>{row.title}</span>
             <span className="label tagtxt">{row.readTime} 分钟</span>
           </Link>
         ))}

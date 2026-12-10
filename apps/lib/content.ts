@@ -1,4 +1,4 @@
-import type { ArticleLanguage } from "@/lib/article-language"
+import { ARTICLE_LANGUAGES, type ArticleLanguage } from "@/lib/article-language"
 import { STATIC_EXPORT } from "@/lib/build-mode"
 import { fetchPublicJson } from "@/lib/public-api"
 
@@ -102,9 +102,20 @@ async function getData<T>(path: string): Promise<T> {
   return json.data
 }
 
+// The list API returns one language at a time, so lists that mix languages are merged
+// here, in the API's own order.
+function newestFirst(articles: Article[]): Article[] {
+  return articles.sort((a, b) => (a.published_at === b.published_at ? b.id - a.id : a.published_at < b.published_at ? 1 : -1))
+}
+
+/** The newest articles across both languages. */
 export async function getLatestArticles(limit: number): Promise<Article[]> {
-  const data = await getData<Paginated<Article>>(`/articles?page=1&page_size=${limit}`)
-  return data.items
+  const pages = await Promise.all(
+    ARTICLE_LANGUAGES.map((language) =>
+      getData<Paginated<Article>>(`/articles?language=${language}&page=1&page_size=${limit}`)
+    )
+  )
+  return newestFirst(pages.flatMap((page) => page.items)).slice(0, limit)
 }
 
 // The list API has no keyword filter, and tag counts need every article, so the
@@ -118,6 +129,11 @@ export async function getAllArticles(language: ArticleLanguage): Promise<Article
     )
   )
   return [first, ...rest].flatMap((page) => page.items)
+}
+
+/** Every published article in both languages, newest first. */
+export async function getArticlesInAllLanguages(): Promise<Article[]> {
+  return newestFirst((await Promise.all(ARTICLE_LANGUAGES.map(getAllArticles))).flat())
 }
 
 export async function getArticle(slug: string): Promise<Article | null> {

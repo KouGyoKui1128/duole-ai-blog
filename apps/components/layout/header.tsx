@@ -7,9 +7,9 @@ import { useEffect, useState } from "react"
 import { CommandPalette } from "@/components/site/command-palette"
 import { useTheme } from "@/components/theme-provider"
 
-const navLinks = [
-  { href: "/blog", label: "博客" },
-  { href: "/english", label: "English" },
+// The blog's English articles live under /english, so both paths mark 博客 as current.
+const navLinks: { href: string; label: string; alsoUnder?: string }[] = [
+  { href: "/blog", label: "博客", alsoUnder: "/english" },
   { href: "/series", label: "合集" },
   { href: "/projects", label: "项目" },
   { href: "/resume", label: "简历" },
@@ -39,10 +39,13 @@ export function Header({ children }: { children?: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey)
   }, [menu])
 
+  const isCurrent = ({ href, alsoUnder }: (typeof navLinks)[number]) =>
+    pathname.startsWith(href) || (alsoUnder !== undefined && pathname.startsWith(alsoUnder))
+
   const links = (onPick?: () => void) => (
     <>
       {navLinks.map((link) => (
-        <Link key={link.href} href={link.href} onClick={onPick} aria-current={pathname.startsWith(link.href) ? "page" : undefined}>
+        <Link key={link.href} href={link.href} onClick={onPick} aria-current={isCurrent(link) ? "page" : undefined}>
           {link.label}
         </Link>
       ))}

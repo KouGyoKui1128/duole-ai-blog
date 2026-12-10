@@ -4,18 +4,24 @@ import { ArticleIndexFromUrl, ArticleIndexView } from "@/components/blog/article
 import { Footer } from "@/components/layout/footer"
 import { Header } from "@/components/layout/header"
 import { SECTION_COPY, type ArticleLanguage } from "@/lib/article-language"
-import { getAllArticles, getTags } from "@/lib/content"
+import { getArticlesInAllLanguages, getTags } from "@/lib/content"
 import { renderAtRequestTime } from "@/lib/public-api"
 
 // The list API has no keyword filter, and tag counts need every article, so the
 // page ships the whole list and filters it in the browser. A single-author blog is small.
+//
+// The blog is one section with two pages: /blog lists both languages, and /english
+// lists the English articles with its own text in English.
 export async function ArticleIndex({ language }: { language: ArticleLanguage }) {
   await renderAtRequestTime()
   const copy = SECTION_COPY[language]
-  const [fullArticles, tags] = await Promise.all([getAllArticles(language), getTags()])
+  const [allArticles, tags] = await Promise.all([getArticlesInAllLanguages(), getTags()])
+  const englishCount = allArticles.filter((article) => article.language === "en").length
+  const languageCounts = { all: allArticles.length, zh: allArticles.length - englishCount, en: englishCount }
+  const pageArticles = language === "en" ? allArticles.filter((article) => article.language === "en") : allArticles
   // Cards never show the body, so leave it out of what the browser downloads.
-  const articles = fullArticles.map((article) => ({ ...article, content: "" }))
-  const view = { language, articles, tags }
+  const articles = pageArticles.map((article) => ({ ...article, content: "" }))
+  const view = { language, articles, tags, languageCounts }
 
   return (
     <>

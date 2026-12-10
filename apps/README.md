@@ -60,7 +60,7 @@ npm run dev
 - 图片由浏览器直传 Cloudflare R2，`app/api/uploads/route.admin.ts` 校验作者身份后签发 5 分钟有效的上传地址
 - 文章正文由 `components/blog/markdown-content.tsx` 渲染 Markdown 和代码高亮
 - 博客、项目、搜索和后台文章/项目列表已支持分页；分页控件会保留在 URL 中
-- 中文文章在 `/blog`，英文文章在 `/english`，共用 `components/blog/article-index.tsx` 和 `article-detail.tsx`，界面文案在 `lib/article-language.ts`
+- 博客是一个栏目：`/blog` 列出中英文全部文章，`/blog?lang=zh` 只看中文，`/english` 只看英文。中文文章的地址是 `/blog/<slug>`，英文文章是 `/english/<slug>`，共用 `components/blog/article-index.tsx` 和 `article-detail.tsx`，界面文案在 `lib/article-language.ts`
 - Header 与后台侧边栏支持深色和浅色切换，默认深色
 
 ## 开发约定

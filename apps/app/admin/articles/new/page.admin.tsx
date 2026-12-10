@@ -66,7 +66,7 @@ export default function NewArticlePage() {
         onChange={setFields}
         tags={tags}
         series={series}
-        languageHint="决定文章显示在哪个栏目，发布后也能修改。"
+        languageHint="决定文章的地址和语言筛选，发布后也能修改。"
         onError={setError}
       />
       {error ? <p className="text-sm text-destructive mt-4">{error}</p> : null}

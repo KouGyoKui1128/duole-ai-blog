@@ -1,5 +1,7 @@
 export type ArticleLanguage = "zh" | "en"
 
+export const ARTICLE_LANGUAGES: ArticleLanguage[] = ["zh", "en"]
+
 /** The article header's id, the target of 回到顶部 on article pages. */
 export const ARTICLE_TOP_ID = "article-top"
 
@@ -7,7 +9,9 @@ interface SectionCopy {
   path: string
   title: string
   intro: string
-  all: string
+  filterByLanguage: string
+  allLanguages: string
+  allTags: string
   filterByTag: string
   searchPlaceholder: string
   total: (count: number) => string
@@ -87,7 +91,9 @@ export const SECTION_COPY: Record<ArticleLanguage, SectionCopy> = {
     path: "/blog",
     title: "博客",
     intro: "AI Agent 学习笔记与技术分享",
-    all: "全部",
+    filterByLanguage: "按语言筛选",
+    allLanguages: "全部",
+    allTags: "全部标签",
     filterByTag: "按标签筛选",
     searchPlaceholder: "搜索标题或摘要",
     total: (count) => `共 ${count} 篇，按发布时间排序`,
@@ -163,9 +169,11 @@ export const SECTION_COPY: Record<ArticleLanguage, SectionCopy> = {
   },
   en: {
     path: "/english",
-    title: "English",
-    intro: "Articles I write in English",
-    all: "All",
+    title: "Blog",
+    intro: "Articles in English",
+    filterByLanguage: "Filter by language",
+    allLanguages: "All",
+    allTags: "All tags",
     filterByTag: "Filter by tag",
     searchPlaceholder: "Search titles and summaries",
     total: (count) => `${count} ${count === 1 ? "article" : "articles"}, newest first`,

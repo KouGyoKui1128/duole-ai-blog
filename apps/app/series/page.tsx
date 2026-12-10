@@ -3,13 +3,11 @@ import Link from "next/link"
 
 import { Footer } from "@/components/layout/footer"
 import { Header } from "@/components/layout/header"
-import { SECTION_COPY, type ArticleLanguage } from "@/lib/article-language"
+import { ARTICLE_LANGUAGES, SECTION_COPY, type ArticleLanguage } from "@/lib/article-language"
 import { getSeriesList, type SeriesSummary } from "@/lib/content"
 import { renderAtRequestTime } from "@/lib/public-api"
 
 export const metadata: Metadata = { title: "合集", description: "按顺序读的文章合集" }
-
-const LANGUAGES: ArticleLanguage[] = ["zh", "en"]
 
 function SeriesRows({ series, language }: { series: SeriesSummary[]; language: ArticleLanguage }) {
   const copy = SECTION_COPY[language].series
@@ -36,7 +34,7 @@ function SeriesRows({ series, language }: { series: SeriesSummary[]; language: A
 export default async function SeriesIndexPage() {
   await renderAtRequestTime()
   const series = await getSeriesList()
-  const groups = LANGUAGES.map((language) => ({ language, items: series.filter((item) => item.language === language) }))
+  const groups = ARTICLE_LANGUAGES.map((language) => ({ language, items: series.filter((item) => item.language === language) }))
 
   return (
     <>

@@ -154,7 +154,7 @@ export function ArticleEditor({ value, onChange, tags, series, languageHint, onE
           onChange={(e) => set("language", e.target.value as ArticleLanguage)}
         >
           <option value="zh">中文（显示在博客）</option>
-          <option value="en">English（显示在 English 栏目）</option>
+          <option value="en">English（显示在博客，标记为 EN）</option>
         </select>
         <p className="text-xs text-muted-foreground mt-1">{languageHint}</p>
       </div>

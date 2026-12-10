@@ -3,23 +3,21 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
-import { SECTION_COPY, type ArticleLanguage } from "@/lib/article-language"
-
 const FILTER_DEBOUNCE_MS = 250
 
 interface BlogSearchInputProps {
   query: string
-  tag: string
-  language: ArticleLanguage
+  placeholder: string
+  /** The list's address for a new keyword, keeping its other filters. */
+  createHref: (query: string) => string
 }
 
-export function BlogSearchInput({ query, tag, language }: BlogSearchInputProps) {
+export function BlogSearchInput({ query, placeholder, createHref }: BlogSearchInputProps) {
   const router = useRouter()
   const timerRef = useRef(0)
   const [value, setValue] = useState(query)
   const [urlQuery, setUrlQuery] = useState(query)
   const [typing, setTyping] = useState(false)
-  const { path, searchPlaceholder } = SECTION_COPY[language]
 
   // Follow outside changes such as clearing the filters, without undoing what is being typed.
   if (query !== urlQuery) {
@@ -35,11 +33,7 @@ export function BlogSearchInput({ query, tag, language }: BlogSearchInputProps) 
     window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => {
       setTyping(false)
-      const params = new URLSearchParams()
-      if (tag) params.set("tag", tag)
-      if (next.trim()) params.set("q", next.trim())
-      const search = params.toString()
-      router.replace(search ? `${path}?${search}` : path, { scroll: false })
+      router.replace(createHref(next.trim()), { scroll: false })
     }, FILTER_DEBOUNCE_MS)
   }
 
@@ -51,8 +45,8 @@ export function BlogSearchInput({ query, tag, language }: BlogSearchInputProps) 
       </svg>
       <input
         type="search"
-        placeholder={searchPlaceholder}
-        aria-label={searchPlaceholder}
+        placeholder={placeholder}
+        aria-label={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

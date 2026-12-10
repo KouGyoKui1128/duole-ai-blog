@@ -134,7 +134,7 @@ export async function ArticleDetail({ slug, language }: ArticleDetailProps) {
                 </div>
                 <div className="grid">
                   {relatedArticles.map((related) => (
-                    <PostCard key={related.id} article={related} />
+                    <PostCard key={related.id} article={related} pageLanguage={language} />
                   ))}
                 </div>
               </div>
