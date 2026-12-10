@@ -198,8 +198,7 @@ nslookup duole.vip 223.5.5.5
 
 | 事项 | 在哪里操作 | 时间 |
 |---|---|---|
-| 把旧图片从 Vercel Blob 迁到 R2 | 本地运行脚本（第十三节） | 新的上传代码上线后 |
-| 断开并删除 Vercel Blob | Vercel 项目的 Storage | 迁移后观察两周 |
+| 断开并删除 Vercel Blob，同时删掉静态构建里复制 Blob 图片的代码 | Vercel 项目的 Storage；`apps/scripts/build-static.mjs` 和 `apps/lib/build-mode.ts` | 2026-12-24 之后（迁移后观察两周） |
 
 ## 十三、图片存储 R2（2026-12-10）
 
@@ -214,7 +213,7 @@ nslookup duole.vip 223.5.5.5
 
 **更换密钥**：在 R2 → Overview → API Tokens 里新建一个，更新 Vercel 和 `apps/.env.local`，重新部署 Vercel，确认能上传后再删旧的。
 
-**迁移旧图片**：先备份，再依次运行下面的命令。第二条只查看，不做改动；第三条复制图片并修改数据库。
+**迁移旧图片**：2026-12-10 已完成，9 张图片全部迁到 R2，数据库里没有 Blob 地址了。当时的做法是先备份，再依次运行下面的命令。第二条只查看，不做改动；第三条复制图片并修改数据库。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\export-production.ps1
