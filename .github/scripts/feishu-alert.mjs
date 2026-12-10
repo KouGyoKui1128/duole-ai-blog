@@ -21,6 +21,7 @@ export const STEP_LABELS = {
   test_alert: "测试告警（手动触发，故意失败）",
   fetch_share: "拉取 ai-daily 的好文（SHARE_CONTENT_TOKEN 失效或权限不对？）",
   place_share: "复制好文",
+  fetch_favorites: "读取好文收藏（CLOUDFLARE_API_TOKEN 没有 D1 读取权限，或 SHARE_FAVORITES_DB_ID 不对？）",
   npm_ci: "安装依赖（npm ci）",
   build: "构建静态站（Render 后端没唤醒，或代码 / 好文格式有错？）",
   pages_project: "检查 Pages 项目（CLOUDFLARE_API_TOKEN 失效？）",

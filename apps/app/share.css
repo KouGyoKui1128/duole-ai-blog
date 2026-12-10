@@ -99,6 +99,26 @@
 .sh-cli p { margin: 0; }
 .sh-cli .sh-mono { font-size: 12px; color: var(--fg); }
 
+/* ---------- favourites ---------- */
+.sh-fav { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.sh-fav.on { color: var(--brass); }
+.sh-favw { display: inline-flex; align-items: center; gap: 8px; }
+/* In the list the icon sits in each item's top right corner, level with its first line. */
+.sh-it { position: relative; }
+.sh-it .sh-im { padding-right: 36px; }
+.sh-favw-icon { position: absolute; top: 19px; right: -11px; flex-direction: row-reverse; }
+.sh-favw-icon .sh-fave { padding: 4px 0 4px 8px; background: var(--bg); }
+.sh-favi { width: 40px; height: 40px; padding: 0; justify-content: center; border: 0; background: none; transition: color .15s; }
+button.sh-favi { cursor: pointer; }
+button.sh-favi:hover { color: var(--fg); }
+button.sh-favi.on:hover { color: var(--brass); }
+.sh-favb { gap: 8px; background: none; cursor: pointer; }
+.sh-favb:hover svg { transform: none; }
+.sh-favb.on svg { color: var(--brass); }
+.sh-fave { font-size: 12px; color: var(--brass); }
+.sh-fave:empty { display: none; }
+.sh-favc { display: inline-flex; align-items: center; gap: 6px; }
+
 /* ---------- bottom sheet (phones) ---------- */
 .sh-ovl { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; }
 .sh-scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(5, 6, 8, .55); cursor: pointer; }
@@ -207,7 +227,7 @@
   .sh-rail { grid-column: 2; margin: 48px 0 0; }
 }
 @media (max-width: 900px) {
-  .sh-tseg, .sh-chips { display: none; }
+  .sh-tseg, .sh-chips, .sh-tr2 .sh-favc { display: none; }
   .sh-fbtn { display: inline-flex; flex: none; white-space: nowrap; min-height: 44px; padding: 0 16px; }
   .sh-sbox { flex: 1 1 0; width: auto; min-width: 0; }
   .sh-tr2 { justify-content: space-between; }
@@ -245,6 +265,8 @@
   .sh-at { font-size: 29px; }
   .sh-aen { font-size: 16px; }
   .sh-aact .btn { width: 100%; }
+  .sh-favw-full { width: 100%; flex-direction: column; }
+  .sh-favw-icon { top: 13px; }
   .sh-ab .prose { font-size: 16.5px; }
   .sh-ab .prose h2 { font-size: 24px; }
   .sh-ab .prose h3 { font-size: 19px; }

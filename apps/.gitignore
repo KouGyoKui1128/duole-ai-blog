@@ -44,6 +44,7 @@ next-env.d.ts
 # 好文共享: real articles come from the private ai-daily repo at deploy time and must
 # never be committed to this public repo (docs/design/share.md §2)
 /content/share/
+/content/share-favorites.json
 # wrangler pages dev reads local secrets from here
 .dev.vars
 .wrangler

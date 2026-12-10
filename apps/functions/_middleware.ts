@@ -13,13 +13,37 @@
 // Environment (Pages → Settings → Variables and Secrets, encrypted):
 //   SHARE_PASSWORD       the password the Author hands out
 //   SHARE_COOKIE_SECRET  random, set once
-// The cookie is signed with both, so changing the password signs everyone out.
-// If either is missing the section stays locked: fail closed.
+//   SHARE_OWNER_PASSWORD optional, the Author's own password: also unlocks the section,
+//                        and is the only one that may change the favourites
+// A cookie is signed with the secret and the password it was given for, so changing a
+// password signs out everyone who used it.
+// If SHARE_PASSWORD or SHARE_COOKIE_SECRET is missing the section stays locked: fail closed.
+//
+// Binding (Pages → Settings → Bindings):
+//   SHARE_DB             D1 database holding the favourites (docs/design/share.md §5.6).
+//                        Without it the pages simply show no favourites.
+
+interface D1Statement {
+  bind: (...values: unknown[]) => D1Statement
+}
+
+interface D1Database {
+  prepare: (sql: string) => D1Statement
+  batch: (statements: D1Statement[]) => Promise<{ results: Record<string, unknown>[] }[]>
+}
 
 interface Env {
   SHARE_PASSWORD?: string
   SHARE_COOKIE_SECRET?: string
+  SHARE_OWNER_PASSWORD?: string
+  SHARE_DB?: D1Database
 }
+
+/** An Env in which the lock itself is configured. */
+type LockEnv = Env & { SHARE_PASSWORD: string; SHARE_COOKIE_SECRET: string }
+
+/** owner: the Author. reader: anyone with the shared password. */
+type Role = "owner" | "reader"
 
 interface Context {
   request: Request
@@ -31,6 +55,8 @@ const COOKIE = "share_session"
 const MAX_AGE_SECONDS = 30 * 24 * 60 * 60
 const LOGIN_PATH = "/share/__login"
 const LOGIN_PAGE = "/share-login/"
+const FAVORITES_PATH = "/share/__favorites"
+const ARTICLE_ID = /^[0-9a-f]{6,40}$/
 const encoder = new TextEncoder()
 
 function base64url(bytes: ArrayBuffer): string {
@@ -48,31 +74,50 @@ function fromBase64url(value: string): Uint8Array<ArrayBuffer> | null {
   }
 }
 
-function signingKey(env: Required<Env>): Promise<CryptoKey> {
-  const material = encoder.encode(`${env.SHARE_COOKIE_SECRET}\n${env.SHARE_PASSWORD}`)
+function isConfigured(env: Env): env is LockEnv {
+  return Boolean(env.SHARE_PASSWORD && env.SHARE_COOKIE_SECRET)
+}
+
+/** The password of a role. Two equal passwords would make every reader an owner, so then there is no owner. */
+function passwordOf(role: Role, env: LockEnv): string | null {
+  if (role === "reader") return env.SHARE_PASSWORD
+  return env.SHARE_OWNER_PASSWORD && env.SHARE_OWNER_PASSWORD !== env.SHARE_PASSWORD ? env.SHARE_OWNER_PASSWORD : null
+}
+
+function signingKey(env: LockEnv, password: string): Promise<CryptoKey> {
+  const material = encoder.encode(`${env.SHARE_COOKIE_SECRET}\n${password}`)
   return crypto.subtle.importKey("raw", material, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"])
 }
 
-async function makeCookie(env: Required<Env>): Promise<string> {
+// What a cookie says before its signature: "<expires>" for a reader, "owner.<expires>" for the owner.
+const OWNER_PREFIX = "owner."
+
+async function makeCookie(env: LockEnv, role: Role, password: string): Promise<string> {
   const expires = String(Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS)
-  const signature = await crypto.subtle.sign("HMAC", await signingKey(env), encoder.encode(expires))
-  return `${COOKIE}=${expires}.${base64url(signature)}; Path=/share; Max-Age=${MAX_AGE_SECONDS}; HttpOnly; Secure; SameSite=Lax`
+  const claim = role === "owner" ? OWNER_PREFIX + expires : expires
+  const signature = await crypto.subtle.sign("HMAC", await signingKey(env, password), encoder.encode(claim))
+  return `${COOKIE}=${claim}.${base64url(signature)}; Path=/share; Max-Age=${MAX_AGE_SECONDS}; HttpOnly; Secure; SameSite=Lax`
 }
 
-async function hasValidCookie(request: Request, env: Required<Env>): Promise<boolean> {
+/** Who the request's cookie belongs to, or null when it is missing, expired or not genuine. */
+async function roleOf(request: Request, env: LockEnv): Promise<Role | null> {
   const header = request.headers.get("Cookie") ?? ""
   const value = header
     .split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${COOKIE}=`))
     ?.slice(COOKIE.length + 1)
-  if (!value) return false
-  const [expires, signature] = value.split(".")
-  if (!/^\d+$/.test(expires ?? "") || Number(expires) < Date.now() / 1000) return false
+  if (!value) return null
+  const role: Role = value.startsWith(OWNER_PREFIX) ? "owner" : "reader"
+  const password = passwordOf(role, env)
+  if (!password) return null
+  const [expires, signature] = (role === "owner" ? value.slice(OWNER_PREFIX.length) : value).split(".")
+  if (!/^\d+$/.test(expires ?? "") || Number(expires) < Date.now() / 1000) return null
   const bytes = fromBase64url(signature ?? "")
-  if (!bytes) return false
+  if (!bytes) return null
+  const claim = role === "owner" ? OWNER_PREFIX + expires : expires
   // crypto.subtle.verify compares in constant time.
-  return crypto.subtle.verify("HMAC", await signingKey(env), bytes, encoder.encode(expires))
+  return (await crypto.subtle.verify("HMAC", await signingKey(env, password), bytes, encoder.encode(claim))) ? role : null
 }
 
 /** Compares SHA-256 digests byte by byte, so the time taken says nothing about the password. */
@@ -94,7 +139,7 @@ function plain(status: number, body: string, headers: Record<string, string> = {
 
 async function login(request: Request, env: Env): Promise<Response> {
   if (request.method !== "POST") return plain(405, "Method Not Allowed", { Allow: "POST" })
-  if (!env.SHARE_PASSWORD || !env.SHARE_COOKIE_SECRET) return plain(503, "not configured")
+  if (!isConfigured(env)) return plain(503, "not configured")
   if (Number(request.headers.get("Content-Length") ?? "0") > 2048) return plain(413, "too large")
 
   let password = ""
@@ -104,9 +149,53 @@ async function login(request: Request, env: Env): Promise<Response> {
   } catch {
     return plain(400, "bad request")
   }
-  const configured = env as Required<Env>
-  if (!password || !(await samePassword(password, configured.SHARE_PASSWORD))) return plain(401, "wrong password")
-  return new Response(null, { status: 204, headers: { "Set-Cookie": await makeCookie(configured), "Cache-Control": "no-store" } })
+  if (!password) return plain(401, "wrong password")
+  for (const role of ["owner", "reader"] as const) {
+    const expected = passwordOf(role, env)
+    if (expected && (await samePassword(password, expected))) {
+      return new Response(null, { status: 204, headers: { "Set-Cookie": await makeCookie(env, role, expected), "Cache-Control": "no-store" } })
+    }
+  }
+  return plain(401, "wrong password")
+}
+
+/**
+ * GET /share/__favorites            { canEdit, ids }, newest first
+ * PUT, DELETE /share/__favorites/<id>   add or remove one; owner only, safe to repeat
+ *
+ * The deploy workflow reads the same table and keeps these articles past the retention
+ * period (scripts/fetch-share-favorites.mjs). Another site cannot make the owner's browser
+ * send a PUT or DELETE: the cookie is SameSite=Lax and no CORS headers are ever returned.
+ */
+async function favorites(request: Request, env: Env, path: string, role: Role): Promise<Response> {
+  const db = env.SHARE_DB
+  if (!db) return plain(503, "not configured")
+  const createTable = db.prepare("CREATE TABLE IF NOT EXISTS favorites (id TEXT PRIMARY KEY, created_at TEXT NOT NULL)")
+
+  try {
+    if (path === FAVORITES_PATH) {
+      if (request.method !== "GET") return plain(405, "Method Not Allowed", { Allow: "GET" })
+      const [, rows] = await db.batch([createTable, db.prepare("SELECT id FROM favorites ORDER BY created_at DESC, id")])
+      return Response.json(
+        { canEdit: role === "owner", ids: rows.results.map((row) => row.id) },
+        { headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } },
+      )
+    }
+
+    const id = path.slice(FAVORITES_PATH.length + 1)
+    if (!ARTICLE_ID.test(id)) return plain(404, "not found")
+    if (request.method !== "PUT" && request.method !== "DELETE") return plain(405, "Method Not Allowed", { Allow: "PUT, DELETE" })
+    if (role !== "owner") return plain(403, "owner only")
+    const change =
+      request.method === "PUT"
+        ? db.prepare("INSERT INTO favorites (id, created_at) VALUES (?, ?) ON CONFLICT (id) DO NOTHING").bind(id, new Date().toISOString())
+        : db.prepare("DELETE FROM favorites WHERE id = ?").bind(id)
+    await db.batch([createTable, change])
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } })
+  } catch (error) {
+    console.error("favorites", error)
+    return plain(500, "storage error")
+  }
 }
 
 function locked(request: Request, path: string): Response {
@@ -143,8 +232,9 @@ export async function onRequest({ request, env, next }: Context): Promise<Respon
   // §5.5) matches this path literally, so /SHARE/__login or /%73hare/__login must not
   // be a way around it; those fall through to the lock below like any other path.
   if (rawPath === LOGIN_PATH) return login(request, env)
-  if (!env.SHARE_PASSWORD || !env.SHARE_COOKIE_SECRET) return locked(request, path)
-  if (!(await hasValidCookie(request, env as Required<Env>))) return locked(request, path)
+  const role = isConfigured(env) ? await roleOf(request, env) : null
+  if (!role) return locked(request, path)
+  if (path === FAVORITES_PATH || path.startsWith(`${FAVORITES_PATH}/`)) return favorites(request, env, path, role)
 
   const response = await next()
   const unlocked = new Response(response.body, response)

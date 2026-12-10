@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
 
+import { BookmarkIcon, FavoriteButton, useFavorites } from "@/components/share/favorites"
 import type { ShareBatch, ShareListItem, ShareSourceType } from "@/lib/share"
 
 // Duplicated from lib/share.ts, which reads files and cannot be bundled for the browser.
@@ -60,6 +61,7 @@ function Item({ item, query }: { item: ShareListItem; query: string }) {
           </>
         ) : null}
       </div>
+      <FavoriteButton id={item.id} title={item.title} variant="icon" />
       <h3 className="serif sh-itt">
         <Link href={`/share/${item.id}/`}>
           <Highlight text={item.title} query={query} />
@@ -106,6 +108,8 @@ export function ShareList({ batches, tags }: ShareListProps) {
   const [query, setQuery] = useState("")
   const [type, setType] = useState<ShareSourceType | "all">("all")
   const [picked, setPicked] = useState<string[]>([])
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const favorites = useFavorites()
   const [shown, setShown] = useState(BATCHES_SHOWN)
   const [sheet, setSheet] = useState(false)
   const [bodies, setBodies] = useState<Map<string, string> | null>(null)
@@ -134,7 +138,7 @@ export function ShareList({ batches, tags }: ShareListProps) {
   }, [sheet])
 
   const q = query.trim().toLowerCase()
-  const filterCount = (type === "all" ? 0 : 1) + picked.length
+  const filterCount = (type === "all" ? 0 : 1) + picked.length + (favoritesOnly ? 1 : 0)
   const filtering = q.length > 0 || filterCount > 0
 
   const results = useMemo(() => {
@@ -149,19 +153,29 @@ export function ShareList({ batches, tags }: ShareListProps) {
       if (bodies?.get(item.id)?.includes(q)) n += 1
       return n
     }
-    return batches
-      .flatMap((batch) => batch.items)
+    // Without a query every score is 1, so favourites keep the order they are put in here.
+    const items = batches.flatMap((batch) => batch.items)
+    const byId = new Map(items.map((item) => [item.id, item]))
+    const pool = favoritesOnly ? favorites.ids.flatMap((id) => byId.get(id) ?? []) : items
+    return pool
       .filter((item) => (type === "all" || item.sourceType === type) && (picked.length === 0 || item.tags.some((t) => picked.includes(t))))
       .map((item) => ({ item, score: score(item) }))
       .filter(({ score }) => score > 0)
       .sort((a, b) => b.score - a.score)
       .map(({ item }) => item)
-  }, [batches, bodies, filtering, picked, q, type])
+  }, [batches, bodies, favorites.ids, favoritesOnly, filtering, picked, q, type])
+
+  // Hidden articles may still be in the list of favourites, so count the ones on the page.
+  const favoriteCount = useMemo(() => {
+    const ids = new Set(favorites.ids)
+    return batches.reduce((n, batch) => n + batch.items.filter((item) => ids.has(item.id)).length, 0)
+  }, [batches, favorites.ids])
 
   const clearAll = () => {
     setQuery("")
     setType("all")
     setPicked([])
+    setFavoritesOnly(false)
   }
   const toggleTag = (tag: string) => setPicked((now) => (now.includes(tag) ? now.filter((t) => t !== tag) : [...now, tag]))
 
@@ -187,6 +201,15 @@ export function ShareList({ batches, tags }: ShareListProps) {
       {tag}
     </button>
   ))
+
+  const favoritesButton =
+    favorites.ready && (favorites.canEdit || favoriteCount > 0 || favoritesOnly) ? (
+      <button type="button" className="sh-chip sh-favc" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly((on) => !on)}>
+        <BookmarkIcon filled={favoritesOnly} size={14} />
+        <span>收藏 {favoriteCount}</span>
+      </button>
+    ) : null
+  const noFavorites = favoritesOnly && favoriteCount === 0
 
   return (
     <>
@@ -223,6 +246,7 @@ export function ShareList({ batches, tags }: ShareListProps) {
             </button>
           </div>
           <div className="sh-tr2">
+            {favoritesButton}
             <div className="sh-chips" role="group" aria-label="标签">
               {tagButtons}
             </div>
@@ -244,16 +268,16 @@ export function ShareList({ batches, tags }: ShareListProps) {
         {filtering ? (
           <section className="sh-batch">
             <header className="sh-bh">
-              <h2 className="serif sh-bd">{q ? "搜索结果" : "筛选结果"}</h2>
-              <span className="sh-bc">{q ? "按相关度排列 · 全部批次" : "全部批次"}</span>
+              <h2 className="serif sh-bd">{q ? "搜索结果" : favoritesOnly ? "收藏" : "筛选结果"}</h2>
+              <span className="sh-bc">{q ? `按相关度排列 · ${favoritesOnly ? "只看收藏" : "全部批次"}` : favoritesOnly ? "最近收藏的在前" : "全部批次"}</span>
             </header>
             <div>
               {results.length > 0 ? (
                 results.map((item) => <Item key={item.id} item={item} query={q} />)
               ) : (
                 <div className="sh-nores">
-                  <h3 className="serif">没有找到相关好文</h3>
-                  <p>换个关键词试试，或者清除筛选条件，在全部 6 个月的好文里查找。</p>
+                  <h3 className="serif">{noFavorites ? "还没有收藏" : "没有找到相关好文"}</h3>
+                  <p>{noFavorites ? "收藏的好文会一直留在这里，不受 6 个月的限制。" : "换个关键词试试，或者清除筛选条件，在全部好文里查找。"}</p>
                   <button className="btn" type="button" onClick={clearAll}>
                     清除搜索和筛选
                   </button>
@@ -299,6 +323,12 @@ export function ShareList({ batches, tags }: ShareListProps) {
                 <CloseIcon size={18} />
               </button>
             </div>
+            {favoritesButton ? (
+              <>
+                <div className="sh-shl">收藏</div>
+                <div className="sh-opts">{favoritesButton}</div>
+              </>
+            ) : null}
             <div className="sh-shl">来源类型</div>
             <div className="sh-opts">{typeButtons("sh-opt")}</div>
             <div className="sh-shl">标签（可多选）</div>

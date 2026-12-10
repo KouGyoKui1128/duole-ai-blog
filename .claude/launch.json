@@ -38,6 +38,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "4000", "--bind", "127.0.0.1", "--directory", "apps/out"],
       "port": 4000
+    },
+    {
+      "name": "static-out-with-lock-8788",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps", "exec", "--", "wrangler", "pages", "dev", "out", "--cwd", "apps", "--port", "8788", "--d1", "SHARE_DB=share-favorites-local", "--binding", "SHARE_PASSWORD=local-reader", "SHARE_OWNER_PASSWORD=local-owner", "SHARE_COOKIE_SECRET=local-secret"],
+      "port": 8788
     }
   ]
 }

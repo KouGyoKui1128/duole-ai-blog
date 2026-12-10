@@ -26,7 +26,7 @@ export default async function SharePage() {
           <h1 className="serif">好文共享</h1>
           <p className="sh-intro">每 3 天自动收录一批 AI 技术好文，英文文章附中文全文翻译。</p>
           <p className="sh-stats">
-            共 <b>{articles.length.toLocaleString("en-US")}</b> 篇 · {latest ? `最近更新 ${formatShareDay(latest)} · 下一批预计 ${nextBatchDay(latest)} · ` : ""}仅保留最近 6 个月
+            共 <b>{articles.length.toLocaleString("en-US")}</b> 篇 · {latest ? `最近更新 ${formatShareDay(latest)} · 下一批预计 ${nextBatchDay(latest)} · ` : ""}保留最近 6 个月，收藏的永久保留
           </p>
           {isSample ? (
             <p className="sh-sample">

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { MarkdownContent } from "@/components/blog/markdown-content"
 import { Footer } from "@/components/layout/footer"
 import { Header } from "@/components/layout/header"
+import { FavoriteButton } from "@/components/share/favorites"
 import { LangPane, LangSwitch, ReaderRail, ReaderSheet, ShareReader, ThreadPost, type ReaderHeading } from "@/components/share/share-reader"
 import { extractHeadings } from "@/lib/markdown"
 import {
@@ -222,6 +223,7 @@ export default async function ShareArticlePage({ params }: Props) {
             ) : null}
             <div className="sh-aact">
               <ReadOriginal article={article} />
+              <FavoriteButton id={article.id} title={article.title} variant="full" />
               <LangSwitch className="sh-hseg" />
             </div>
           </header>

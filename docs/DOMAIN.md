@@ -81,7 +81,7 @@ DNS 改到 Cloudflare 之后，**腾讯云 DNSPod 里的解析记录不再起作
 |---|---|
 | 名称 | `duole-ai-blog-token` |
 | 方式 | **Start from scratch**（Custom），不要用模板，模板给的权限太多 |
-| 权限 | 只有一项：**Account → Cloudflare Pages → Edit** |
+| 权限 | **Account → Cloudflare Pages → Edit**。开通好文收藏时再加一项 **Account → D1 → Read**（见第十四节） |
 | 账号范围 | All accounts（目前只有一个账号，效果相同） |
 | IP 限制 | 不限制。GitHub Actions 每次运行的 IP 都不一样 |
 | 有效期 | No expiration |
@@ -222,3 +222,17 @@ node apps\scripts\migrate-images-to-r2.mjs --apply
 ```
 
 脚本不删除 Blob 里的图片。改数据库之前会在备份目录里生成 `undo-r2-migration-<时间>.sql`，需要撤销时用 `psql` 对线上库运行它。迁移后运行一次 `deploy-static`，静态站才会用上新地址。
+
+## 十四、好文收藏（D1 和作者密码）
+
+收藏的好文永久留在站上，只有用作者密码登录才能收藏（设计见 share.md §5.6）。2026-12-10 已按下面的步骤配置：
+
+1. **建数据库**：Cloudflare → **Storage & Databases** → **D1** → **Create**，名称 `duole-share`。建好后记下 **Database ID**。不用建表，网站会自动建
+2. **绑定到网站**：**Workers & Pages** → `duole-ai-blog` → **Settings** → **Bindings** → **Add** → **D1 database**，Variable name 填 `SHARE_DB`，数据库选 `duole-share`
+3. **设作者密码**：同一个 Settings 页的 **Variables and Secrets** → **Add**，类型选 **Secret**，名称 `SHARE_OWNER_PASSWORD`。至少 12 位，随机生成，**不能和 `SHARE_PASSWORD` 相同**，不给任何人
+4. **给部署 token 加权限**：**My Profile** → **API Tokens** → `duole-ai-blog-token` → **Edit**，加一项 **Account → D1 → Read** 后保存。token 的值不变，GitHub 里不用改
+5. **GitHub 加 Secret**：名称 `SHARE_FAVORITES_DB_ID`，内容是第 1 步的 Database ID。漏了这一步，收藏按钮能用，但收藏的好文满 6 个月还是会下线
+6. **重新部署**：Actions → **deploy-static** → **Run workflow**。"Fetch the 好文共享 favourites" 这一步应显示"好文收藏: 0 篇"
+7. **重新登录**：打开 `https://duole.vip/share-login/`，输入作者密码。之前用共享密码登录过的浏览器也要这样做一次，才会出现收藏按钮
+
+第 2、3 步的设置要重新部署后才生效。

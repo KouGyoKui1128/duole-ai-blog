@@ -18,6 +18,8 @@ import { STATIC_EXPORT } from "@/lib/build-mode"
 
 const CONTENT_DIR = path.join(process.cwd(), "content", "share")
 const SAMPLES_DIR = path.join(process.cwd(), "content", "share-samples")
+// Written by scripts/fetch-share-favorites.mjs before a deployment; git ignores it.
+const FAVORITES_FILE = path.join(process.cwd(), "content", "share-favorites.json")
 const RETENTION_MONTHS = 6
 const ARTICLE_FILE = /^[0-9a-f]{6,40}\.md$/
 // Batches are dated in Beijing time.
@@ -246,6 +248,20 @@ function retentionStart(): string {
   return start.toISOString().slice(0, 10)
 }
 
+/** Ids of the Author's favourites, which never expire. Empty when the list was not fetched (local builds). */
+async function favoriteIds(): Promise<Set<string>> {
+  let source: string
+  try {
+    source = await readFile(FAVORITES_FILE, "utf8")
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return new Set()
+    throw error
+  }
+  const ids: unknown = JSON.parse(source)
+  if (!Array.isArray(ids)) throw new Error(`好文收藏的格式不对: ${FAVORITES_FILE}`)
+  return new Set(ids.filter((id): id is string => typeof id === "string"))
+}
+
 /** Newest batch first; inside a batch, highest score first. */
 function byBatchThenScore(a: ShareArticle, b: ShareArticle): number {
   return b.batch.localeCompare(a.batch) || b.score - a.score || a.id.localeCompare(b.id)
@@ -258,7 +274,8 @@ export function getShareLibrary(): Promise<ShareLibrary> {
     const real = await readDir(CONTENT_DIR)
     if (real.length > 0) {
       const since = retentionStart()
-      return { articles: real.filter((a) => a.batch >= since).sort(byBatchThenScore), isSample: false }
+      const favorites = await favoriteIds()
+      return { articles: real.filter((a) => a.batch >= since || favorites.has(a.id)).sort(byBatchThenScore), isSample: false }
     }
     // The samples never expire, so the section can be checked before real batches arrive.
     return { articles: (await readDir(SAMPLES_DIR)).sort(byBatchThenScore), isSample: true }
