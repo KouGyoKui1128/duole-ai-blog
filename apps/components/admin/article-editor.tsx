@@ -176,6 +176,7 @@ export function ArticleEditor({ value, onChange, tags, series, languageHint, onE
       </div>
       <MarkdownEditor
         content={value.content}
+        title={value.title}
         language={value.language}
         onChange={(content) => set("content", content)}
         onError={onError}
@@ -237,12 +238,13 @@ function SeriesField({ value, onChange, series }: SeriesFieldProps) {
 
 interface MarkdownEditorProps {
   content: string
+  title: string
   language: ArticleLanguage
   onChange: (content: string) => void
   onError: (message: string) => void
 }
 
-function MarkdownEditor({ content, language, onChange, onError }: MarkdownEditorProps) {
+function MarkdownEditor({ content, title, language, onChange, onError }: MarkdownEditorProps) {
   const [mode, setMode] = useState<"edit" | "preview">("edit")
   const [imageAlt, setImageAlt] = useState("")
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -381,7 +383,7 @@ function MarkdownEditor({ content, language, onChange, onError }: MarkdownEditor
       ) : (
         <div className="min-h-[400px] rounded-md border border-border bg-background px-6 py-5">
           {content.trim() ? (
-            <MarkdownContent content={content} language={language} />
+            <MarkdownContent content={content} title={title} language={language} allowHtml />
           ) : (
             <p className="text-sm text-muted-foreground">还没有内容</p>
           )}

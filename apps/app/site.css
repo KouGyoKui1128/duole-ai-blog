@@ -180,6 +180,18 @@ a:hover > .art canvas, a:hover > .art img { transform: scale(1.035); }
 .prose > h2:first-child { margin-top: 0; }
 .prose h3 { font-family: var(--serif); font-weight: 500; font-size: 25px; line-height: 1.35; margin: 40px 0 12px; scroll-margin-top: 100px; }
 .prose h4 { font-weight: 500; font-size: 18px; margin: 32px 0 8px; }
+/* A body written from # down shifts one level (lib/markdown.ts), so h5 and h6 do occur. */
+.prose h5 { font-weight: 500; font-size: 16.5px; margin: 28px 0 8px; }
+.prose h6 { font-weight: 500; font-size: 15px; margin: 24px 0 8px; color: var(--muted); }
+/* <font color> and <span style="color"> (lib/markdown-html.ts): the hue the Author picked,
+   mixed with the text colour so it can be read on both themes. */
+.prose .tc { color: var(--tc); }
+@supports (color: color-mix(in oklch, red 50%, blue)) {
+  .prose .tc { color: color-mix(in oklch, var(--tc) 60%, var(--fg)); }
+}
+.prose .tc :is(strong, em, b, i) { color: inherit; }
+.prose mark { padding: 0 .15em; border-radius: 2px; background: color-mix(in oklch, var(--brass) 30%, transparent); color: inherit; }
+.prose u { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .prose p { margin: 0 0 26px; text-wrap: pretty; }
 .prose a { color: var(--brass); text-decoration: underline; text-underline-offset: 3px; }
 .prose ul, .prose ol { margin: 0 0 24px; padding-left: 1.4em; }

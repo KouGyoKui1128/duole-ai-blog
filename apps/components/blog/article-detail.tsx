@@ -29,7 +29,7 @@ export async function ArticleDetail({ slug, language }: ArticleDetailProps) {
   if (article?.language !== language) notFound()
 
   const copy = SECTION_COPY[language]
-  const headings = extractHeadings(article.content)
+  const headings = extractHeadings(article.content, { title: article.title })
   const series = article.series ?? null
   const authorName = resume?.name?.trim() || "DuoLe"
   const initial = Array.from(authorName)[0].toUpperCase()
@@ -77,7 +77,7 @@ export async function ArticleDetail({ slug, language }: ArticleDetailProps) {
           <div className="art-body">
             <ReadingPanel language={language} readMinutes={article.read_time} />
             <div className="art-text">
-              <MarkdownContent content={article.content} language={language} />
+              <MarkdownContent content={article.content} title={article.title} language={language} allowHtml />
             </div>
             <ArticleRail {...rail} />
 
