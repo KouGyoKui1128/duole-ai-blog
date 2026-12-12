@@ -161,7 +161,8 @@ a:hover > .art canvas, a:hover > .art img { transform: scale(1.035); }
 .track { height: 2px; background: var(--line); margin-top: 10px; }
 .track i { display: block; height: 2px; background: var(--brass); }
 .rail-toc { display: flex; flex-direction: column; max-height: 44vh; overflow-y: auto; }
-.rail-toc a { display: flex; gap: 10px; align-items: baseline; min-height: 34px; padding: 6px 0 6px 14px; border-left: 1px solid var(--line); color: var(--muted); line-height: 1.5; transition: color .2s, border-color .2s; }
+/* flex: none: the list has a max height, and shrinking entries to min-height made long ones overlap. */
+.rail-toc a { flex: none; display: flex; gap: 10px; align-items: baseline; min-height: 34px; padding: 6px 0 6px 14px; border-left: 1px solid var(--line); color: var(--muted); line-height: 1.5; transition: color .2s, border-color .2s; }
 .rail-toc a.sub { padding-left: 28px; font-size: 13.5px; }
 .rail-toc a:hover { color: var(--fg); }
 .rail-toc a[aria-current="true"] { color: var(--fg); border-left-color: var(--brass); }

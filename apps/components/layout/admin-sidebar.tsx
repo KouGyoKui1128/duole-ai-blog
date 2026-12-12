@@ -8,6 +8,10 @@ import { useState } from "react"
 import { logout } from "@/lib/admin-api"
 import { ThemeToggle } from "@/components/theme-provider"
 
+// The public site lives on Cloudflare Pages. "/" here would be this Vercel deployment's own
+// copy of the pages, which has no 好文共享 (docs/design/share.md §3.4).
+const PUBLIC_SITE = "https://duole.vip/"
+
 const sidebarLinks = [
   { href: "/admin", label: "仪表盘", icon: LayoutDashboard },
   { href: "/admin/articles", label: "文章", icon: FileText },
@@ -49,7 +53,7 @@ export function AdminSidebar() {
       </nav>
       <div className="p-3 border-t border-border">
         {!collapsed && <ThemeToggle />}
-        {!collapsed && <Link href="/" className="text-xs text-muted-foreground hover:text-foreground">返回网站</Link>}
+        {!collapsed && <a href={PUBLIC_SITE} className="text-xs text-muted-foreground hover:text-foreground">返回网站</a>}
         {!collapsed && (
           <button onClick={handleLogout} className="mt-2 block text-xs text-muted-foreground hover:text-foreground">
             退出登录
