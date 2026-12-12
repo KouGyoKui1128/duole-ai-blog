@@ -119,6 +119,22 @@ button.sh-favi.on:hover { color: var(--brass); }
 .sh-fave:empty { display: none; }
 .sh-favc { display: inline-flex; align-items: center; gap: 6px; }
 
+/* Unlock dialog: a native <dialog> in the top layer, styled like the password page. */
+.sh-dlg { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 32px 28px 24px; border: 1px solid var(--line); border-radius: 2px; background: var(--raise); color: var(--fg); }
+.sh-dlg::backdrop { background: rgba(5, 6, 8, .62); }
+.sh-dlg h2 { margin: 0; font-size: 28px; font-weight: 400; }
+.sh-dlgp { margin: 12px 0 0; font-size: 14px; line-height: 1.8; color: var(--muted); }
+.sh-dlg .sh-flabel { margin-top: 26px; }
+.sh-dlgf { display: flex; gap: 10px; margin-top: 8px; }
+.sh-dlgf .btn { flex: 1; justify-content: center; cursor: pointer; }
+.sh-dlgf .btn:not(.solid) { background: none; color: var(--fg); }
+.sh-dlgf .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* "博主身份 · 退出" at the end of the list page's stats. */
+.sh-exit { padding: 0; border: 0; background: none; color: var(--brass); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sh-exit:hover { color: var(--fg); }
+.sh-exit:disabled { opacity: .55; cursor: default; }
+
 /* ---------- bottom sheet (phones) ---------- */
 .sh-ovl { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; }
 .sh-scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(5, 6, 8, .55); cursor: pointer; }

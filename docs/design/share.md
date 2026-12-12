@@ -228,7 +228,7 @@ POST /share/__login，请求体 JSON {"password": "..."}
 
 - 名称 `share_session`，值 `<过期时间戳>.<签名>`，签名 = HMAC-SHA256(key = `SHARE_COOKIE_SECRET` + `SHARE_PASSWORD`, message = 过期时间戳)
 - 用作者密码登录时，值是 `owner.<过期时间戳>.<签名>`，签名的 key 换成 `SHARE_COOKIE_SECRET` + `SHARE_OWNER_PASSWORD`，message 是 `owner.<过期时间戳>`。朋友的 cookie 改不成作者的
-- 属性：`HttpOnly; Secure; SameSite=Lax; Path=/share; Max-Age=2592000`（30 天）
+- 属性：`HttpOnly; Secure; SameSite=Lax; Path=/share`，读者的 `Max-Age=2592000`（30 天），作者的 `Max-Age=604800`（7 天）。作者的短一些，在别人电脑上解锁过也很快失效；到期后会跳到密码页，再输一次作者密码即可
 - **改密码 = 用这个密码的人全部退出**：签名的 key 里包含密码，改了 `SHARE_PASSWORD` 后，用它登录的 cookie 全部失效，用作者密码登录的不受影响。想收回给过朋友的权限，就改 `SHARE_PASSWORD`
 - 环境变量（在 Pages 项目的 Settings → Variables and Secrets 里设为加密）：
   - `SHARE_PASSWORD`：作者设置的共享密码，可以给朋友
@@ -256,17 +256,25 @@ POST /share/__login，请求体 JSON {"password": "..."}
 
 只有用作者密码登录才能收藏和取消收藏。用共享密码登录的人能看到哪些是博主收藏的，也能筛选，但不能改。
 
+**解锁**：收藏按钮对所有登录的人都显示（没设 `SHARE_OWNER_PASSWORD` 时除外，那时只显示已收藏的实心标记）。用共享密码登录的人点按钮，会弹出解锁框："收藏仅限博主。为了安全，请输入博主专用密码解锁。"
+
+- 解锁框调用同一个 `POST /share/__login`，请求体多带 `role: "owner"`。这时只接受作者密码，输入共享密码返回 401（"密码不对"），不会出现"显示解锁成功、收藏却 403"。地址不变，§5.5 的限速规则照样生效
+- 解锁成功后重新读取收藏状态，然后把刚才那次收藏或取消收藏做完，不需要再点一次
+- 保存收藏时返回 401 或 403（作者 cookie 过期或被换掉），也直接弹出解锁框，解锁后自动重试
+- 作者身份时，列表页统计行末尾显示"博主身份 · 退出"。点"退出"调用 `POST /share/__owner-exit`，换回一张读者 cookie，不需要再输共享密码。这个接口只接受作者 cookie，跨站发不出来（SameSite=Lax）
+
 - 存储：Cloudflare D1 数据库 `duole-share`，在 Pages 项目里绑定为 `SHARE_DB`。只有一张表 `favorites(id, created_at)`，由中间件自动建
 - 接口在 `apps/functions/_middleware.ts` 里，排在密码锁之后：
 
 | 请求 | 结果 |
 |---|---|
-| `GET /share/__favorites` | `{ canEdit, ids }`，最近收藏的在前 |
+| `GET /share/__favorites` | `{ canEdit, canUnlock, ids }`，最近收藏的在前。`canUnlock` 表示设了作者密码，读者可以解锁 |
 | `PUT /share/__favorites/<id>` | 收藏，204。重复收藏不报错 |
 | `DELETE /share/__favorites/<id>` | 取消收藏，204 |
+| `POST /share/__owner-exit` | 作者退出作者身份，换成读者 cookie，204。读者调用返回 403 |
 
 - 没登录返回 401，用共享密码改收藏返回 403，没绑定 D1 返回 503
-- 页面是静态的，所以收藏状态由浏览器打开页面后读取（`components/share/favorites.tsx`）。读不到时不显示任何收藏相关的内容，不影响阅读。点击后立即变化，保存失败会变回去并提示
+- 页面是静态的，所以收藏状态由浏览器打开页面后读取（`components/share/favorites.tsx`）。读不到时不显示任何收藏相关的内容，不影响阅读。点击后立即变化，保存失败会变回去并提示；没有权限时弹出解锁框
 - 点收藏**不触发部署**：好文超过 6 个月之前本来就在站上，每次部署都会重新读收藏列表（§3.3 第 4 步）
 
 本地测试：`npm run build:static` 之后启动 `.claude/launch.json` 里的 `static-out-with-lock-8788`，它带密码锁和一个本地 D1，测试密码写在启动参数里。
