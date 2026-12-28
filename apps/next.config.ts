@@ -20,6 +20,8 @@ const staticConfig: NextConfig = {
   output: "export",
   // Every page becomes <path>/index.html, which any CDN serves without rewrite rules.
   trailingSlash: true,
+  // Leaves room for the retries in lib/fetch-retry.ts; the default is 60 seconds.
+  staticPageGenerationTimeout: 180,
   pageExtensions: [...STATIC_ONLY_EXTENSIONS, ...PLAIN_EXTENSIONS],
   // Client components read this to show the 好文共享 link only where the section exists.
   env: { NEXT_PUBLIC_SHARE: "1" },
