@@ -2,6 +2,7 @@ import { connection } from "next/server"
 
 import { getServerApiBase } from "@/lib/api-base"
 import { STATIC_EXPORT, toStaticMediaUrls } from "@/lib/build-mode"
+import { fetchTextWithRetry } from "@/lib/fetch-retry"
 
 // The free backend sleeps when idle. Serving public pages from the data cache
 // means a visitor gets the last good copy while the backend wakes up.
@@ -21,10 +22,9 @@ export async function fetchPublicJson(path: string): Promise<unknown> {
   const url = `${getServerApiBase()}${path}`
 
   if (STATIC_EXPORT) {
-    // Runs once per path during the build; build-static.mjs has already woken the backend.
-    const res = await fetch(url, { cache: "force-cache" })
-    if (!res.ok) throw new Error(`failed to fetch ${path}: ${res.status}`)
-    return JSON.parse(toStaticMediaUrls(await res.text()))
+    // Runs once per path during the build. build-static.mjs has already woken the backend,
+    // but the free plan still drops a connection now and then, and one failure ends the build.
+    return JSON.parse(toStaticMediaUrls(await fetchTextWithRetry(url, { cache: "force-cache" })))
   }
 
   const res = await fetch(url, { next: { revalidate: PUBLIC_REVALIDATE_SECONDS } })

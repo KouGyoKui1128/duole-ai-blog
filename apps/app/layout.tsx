@@ -1,36 +1,18 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono, Newsreader, Noto_Sans_SC, Noto_Serif_SC } from "next/font/google"
 
 import "./globals.css"
 import "./site.css"
+import { Geist } from "./fonts/geist"
+import { Geist_Mono } from "./fonts/geist-mono"
+import { Newsreader } from "./fonts/newsreader"
+import { Noto_Sans_SC } from "./fonts/noto-sans-sc"
+import { Noto_Serif_SC } from "./fonts/noto-serif-sc"
 import { Toast } from "@/components/site/toast"
 import { ThemeProvider } from "@/components/theme-provider"
 
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
-  variable: "--font-newsreader",
-})
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist" })
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
-
-// Chinese fonts are split by unicode-range, so the browser fetches only the
-// slices a page uses. Preloading would pull them in before they are needed.
-const notoSerifSc = Noto_Serif_SC({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  preload: false,
-  variable: "--font-noto-serif-sc",
-})
-const notoSansSc = Noto_Sans_SC({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  preload: false,
-  variable: "--font-noto-sans-sc",
-})
-
-const fontVariables = [newsreader, geist, geistMono, notoSerifSc, notoSansSc].map((font) => font.variable).join(" ")
+// The files are in the repo, cut by unicode-range, so the browser fetches only the ones
+// a page uses. To refresh them, run scripts/update-fonts.mjs.
+const fontVariables = [Newsreader, Geist, Geist_Mono, Noto_Serif_SC, Noto_Sans_SC].map((font) => font.variable).join(" ")
 
 // Runs before first paint so a saved light theme never flashes dark.
 const themeScript = `try{if(localStorage.getItem("duole-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`
