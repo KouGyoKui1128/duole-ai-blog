@@ -12,7 +12,7 @@
   脚本只读取数据，不修改数据库，也不启动后端。
   连接字符串从仓库根目录的 .env.local 读取（neon env pull 生成），不会打印出来。
   导出文件包含作者邮箱和密码哈希，所以只能保存在仓库外面。
-  还原步骤见 docs/DEPLOYMENT.md 的“导出数据”。
+  还原步骤见 docs/zh/12-operations-manual.md 的 §4.3。
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\export-production.ps1

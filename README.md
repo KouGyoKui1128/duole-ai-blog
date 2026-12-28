@@ -7,7 +7,7 @@
 - 当前阶段: 学习项目长期维护中
 - 前端: 已具备公开页与后台页基础功能
 - 后端: 已具备认证、文章、项目、标签、简历、搜索 API
-- 部署方式: Vercel + Render + Neon，见 `docs/DEPLOYMENT.md`
+- 部署方式: Cloudflare Pages（公开站）+ Vercel（后台）+ Render（后端）+ Neon（数据库），见 `docs/zh/11-deployment-guide.md`
 
 ## 技术栈
 
@@ -33,7 +33,7 @@
 duole-ai-blog/
   apps/                # Next.js 前端
   backend/             # FastAPI 后端
-  docs/                # 架构、API、开发、部署文档
+  docs/                # 项目文档（zh/、en/ 各 17 份）、设计稿和原型
   start-dev.ps1        # 一键启动（Windows PowerShell）
   stop-dev.ps1         # 一键停止（Windows PowerShell）
   setup.ps1            # 一键初始化依赖与 .env
@@ -91,11 +91,16 @@ duole-ai-blog/
 
 - 前端开发: `apps/README.md`
 - 后端开发: `backend/README.md`
-- 架构设计: `docs/ARCHITECTURE.md`
-- API 清单: `docs/API.md`
-- 开发规范: `docs/DEVELOPMENT.md`
-- 部署说明: `docs/DEPLOYMENT.md`
-- 配置总览: `CONFIGURATION.md`
+- 项目文档（中英双语）: `docs/zh/00-overview.md`、`docs/en/00-overview.md`
+- 架构设计: `docs/zh/03-high-level-design.md`
+- API 清单: `docs/zh/05-interface-design.md`
+- 开发与配置: `docs/zh/10-development-guide.md`
+- 部署说明: `docs/zh/11-deployment-guide.md`
+- 运维（备份、密钥、故障处理）: `docs/zh/12-operations-manual.md`
+- 产品说明（功能介绍和截图）: `docs/zh/14-product-overview.md`
+- 用户操作手册: `docs/zh/15-user-manual.md`
+- 项目总结: `docs/zh/13-project-summary.md`
+- 用语集: `docs/zh/16-glossary.md`
 
 ## 已知不足
 

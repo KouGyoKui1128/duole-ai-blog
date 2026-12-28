@@ -5,7 +5,7 @@
 - 状态：设计已确认（2026-12-07）。第一期的部署和 `/share/` 已于 2026-12-08 上线，第二期（内容流水线）已于 2026-12-09 上线；部署失败告警（§3.3 第 7 步）已于 2026-12-09 加上；图片已于 2026-12-10 迁到 R2（Vercel Blob 观察两周后删除）；第三期 X 爬虫还没做
 - 读者：实现这个项目的人或 agent
 - 内容从哪里来（抓取、筛选、全文、翻译、X）见 ai-daily 仓库 `docs/design.md` §15。本文件管"内容到了之后怎么上站、怎么锁住"，以及这一期顺带做的部署和图片改造
-- 术语见仓库根目录 `GLOSSARY.md`（好文共享、好文）
+- 术语见 `docs/zh/16-glossary.md` §1.3（好文共享、好文）
 
 ## 1. 目标与非目标
 
@@ -342,7 +342,7 @@ arxiv:                       # 只有 arXiv 论文才有
 | 存储 | R2 bucket `duole-media`，通过 `img.<域名>.vip` 公开读取。免费额度 10GB 存储、无出口流量费 |
 | 上传 | 保持"浏览器直传"：后台向 Next.js 的 `/api/uploads`（`route.admin.ts`，在 Vercel 上）要一个 R2 的预签名 PUT URL，浏览器直接 PUT 到 R2。R2 的 S3 兼容密钥只放在服务器端环境变量里 |
 | R2 的 CORS | 只允许来自 `admin.<域名>.vip` 和本地开发地址的 PUT |
-| 迁移 | 一次性脚本 `apps/scripts/migrate-images-to-r2.mjs`（用法见 DOMAIN.md 第十三节）：把 Blob 上的所有图片复制到 R2（路径不变），再把数据库里的 Blob 地址替换为 `https://img.<域名>.vip/`（和 DEPLOYMENT.md "在新服务器上还原"里的 `regexp_replace` 同一个思路）。迁移前先跑一次 `export-production.ps1` 备份 |
+| 迁移 | 一次性脚本 `apps/scripts/migrate-images-to-r2.mjs`（用法见 docs/zh/12-operations-manual.md §9.2）：把 Blob 上的所有图片复制到 R2（路径不变），再把数据库里的 Blob 地址替换为 `https://img.<域名>.vip/`（和 docs/zh/12-operations-manual.md §4.3 还原步骤里的 `regexp_replace` 同一个思路）。迁移前先跑一次 `export-production.ps1` 备份 |
 | 静态构建 | 图片已经在 Cloudflare 上，`build-static.mjs` 不再需要把图片复制到 `out/media/`，`toStaticMediaUrls` 也可以去掉。迁移完成后再删这部分代码 |
 | Vercel Blob | 迁移验证通过、观察两周后，从 Vercel 项目上断开并删除 |
 
@@ -386,7 +386,7 @@ arxiv:                       # 只有 arXiv 论文才有
    - `SHARE_CONTENT_TOKEN`：仓库 `ai-daily`，Contents: Read-only → 填进 duole-ai-blog 的 Secrets
    - `BLOG_DISPATCH_TOKEN`：仓库 `duole-ai-blog`，Contents: Read and write（`repository_dispatch` 需要）→ 填进 ai-daily 的 Secrets
 5. 把 §3.3 的其余 Secrets 填进 duole-ai-blog
-6. 在 Pages 项目里设置 `SHARE_PASSWORD` 和 `SHARE_COOKIE_SECRET`；收藏功能还要设 `SHARE_OWNER_PASSWORD` 和 D1，步骤见 DOMAIN.md 第十四节
+6. 在 Pages 项目里设置 `SHARE_PASSWORD` 和 `SHARE_COOKIE_SECRET`；收藏功能还要设 `SHARE_OWNER_PASSWORD` 和 D1，步骤见 docs/zh/11-deployment-guide.md §8.3
 7. 创建 R2 bucket 和 S3 兼容密钥，填进 Vercel 的环境变量（上传接口在 Next.js 里，不在 Render 后端）（**2026-12-10 已完成**）
 8. 在 Vercel 项目里添加 `admin.<域名>.vip`
 9. 在 WAF 里加 §5.5 的速率限制规则
