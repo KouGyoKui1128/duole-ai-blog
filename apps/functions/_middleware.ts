@@ -23,6 +23,8 @@
 // Binding (Pages → Settings → Bindings):
 //   SHARE_DB             D1 database holding the favourites (docs/design/share.md §5.6) and
 //                        the deleted articles (§5.7). Without it the pages show neither.
+//   SHARE_IMAGES         private R2 bucket with copies of article images whose original address
+//                        expires (§4.7). ai-daily fills it. Without it those images do not load.
 
 interface D1Statement {
   bind: (...values: unknown[]) => D1Statement
@@ -33,11 +35,22 @@ interface D1Database {
   batch: (statements: D1Statement[]) => Promise<{ results: Record<string, unknown>[] }[]>
 }
 
+interface R2ObjectBody {
+  body: ReadableStream
+  size: number
+  httpEtag: string
+}
+
+interface R2Bucket {
+  get: (key: string) => Promise<R2ObjectBody | null>
+}
+
 interface Env {
   SHARE_PASSWORD?: string
   SHARE_COOKIE_SECRET?: string
   SHARE_OWNER_PASSWORD?: string
   SHARE_DB?: D1Database
+  SHARE_IMAGES?: R2Bucket
 }
 
 /** An Env in which the lock itself is configured. */
@@ -59,6 +72,10 @@ const OWNER_EXIT_PATH = "/share/__owner-exit"
 const LOGIN_PAGE = "/share-login/"
 const FAVORITES_PATH = "/share/__favorites"
 const REMOVED_PATH = "/share/__removed"
+const IMAGE_PREFIX = "/share/img/"
+// <article id>/<hash of the image>.<ext>, as ai-daily writes them (ai_daily/site/images.py).
+const IMAGE_KEY = /^[0-9a-f]{6,40}\/[0-9a-f]{20}\.(webp|png|jpg|gif|avif)$/
+const IMAGE_TYPES: Record<string, string> = { webp: "image/webp", png: "image/png", jpg: "image/jpeg", gif: "image/gif", avif: "image/avif" }
 const ARTICLE_ID = /^[0-9a-f]{6,40}$/
 const encoder = new TextEncoder()
 
@@ -246,6 +263,36 @@ async function marks(request: Request, env: LockEnv, path: string, role: Role): 
   }
 }
 
+/**
+ * GET /share/img/<article id>/<hash>.<ext>: a stored image, for anyone past the lock. The type
+ * comes from the extension, never from the stored file, so nothing in the bucket can run as a page.
+ */
+async function image(request: Request, env: LockEnv, path: string): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") return plain(405, "Method Not Allowed", { Allow: "GET, HEAD" })
+  const key = path.slice(IMAGE_PREFIX.length)
+  const extension = IMAGE_KEY.exec(key)?.[1]
+  if (!extension) return plain(404, "not found")
+  if (!env.SHARE_IMAGES) return plain(503, "not configured")
+  try {
+    const object = await env.SHARE_IMAGES.get(key)
+    if (!object) return plain(404, "not found")
+    return new Response(request.method === "HEAD" ? null : object.body, {
+      headers: {
+        "Content-Type": IMAGE_TYPES[extension],
+        "Content-Length": String(object.size),
+        ETag: object.httpEtag,
+        // The name is a hash of the content. Private: only the reader's own browser keeps it.
+        "Cache-Control": "private, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex",
+      },
+    })
+  } catch (error) {
+    console.error("image", error)
+    return plain(500, "storage error")
+  }
+}
+
 function locked(request: Request, path: string): Response {
   const wantsPage = (request.method === "GET" || request.method === "HEAD") && (request.headers.get("Accept") ?? "").includes("text/html") && !request.headers.has("RSC")
   if (!wantsPage) return plain(401, "需要密码")
@@ -285,6 +332,7 @@ export async function onRequest({ request, env, next }: Context): Promise<Respon
   if (!role) return locked(request, path)
   if (path === OWNER_EXIT_PATH) return ownerExit(request, env, role)
   if (path === FAVORITES_PATH || path.startsWith(`${FAVORITES_PATH}/`) || path.startsWith(`${REMOVED_PATH}/`)) return marks(request, env, path, role)
+  if (path.startsWith(IMAGE_PREFIX)) return image(request, env, path)
 
   const response = await next()
   const unlocked = new Response(response.body, response)

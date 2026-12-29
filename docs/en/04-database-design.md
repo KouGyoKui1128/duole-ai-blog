@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-04 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/04-database-design.md](../zh/04-database-design.md) (authoritative) |
 
@@ -18,12 +18,13 @@ To describe where the system's data lives, how it is structured and what constra
 
 ### 1.2 Data stores
 
-The system has four stores, each holding one kind of data:
+The system has four stores, each holding one kind of data (R2 has two buckets):
 
 | Store | Where | Holds | Read/written by |
 |---|---|---|---|
 | PostgreSQL | Neon (Singapore region) | Author account, articles, series, tags, projects, résumé | The backend; static builds read through it |
 | Cloudflare R2 | bucket `duole-media` | Images | Written by direct upload from the admin; read through `img.duole.vip` |
+| Cloudflare R2 | bucket `duole-share-images` (private) | Shared-article images whose address expires, keyed `<article ID>/<content hash>.<extension>` | Written by ai-daily when it publishes an article; read by the Shared Reading middleware |
 | Cloudflare D1 | database `duole-share` | Shared-article favourites | The Shared Reading middleware; read at build time |
 | Files in a Git repository | ai-daily (private) | Digest state, candidate pool, batch state, archives, shared-article Markdown | ai-daily workflows; the blog build reads only `site/share/` |
 
@@ -375,3 +376,4 @@ The exported zip contains the author's email and password hash, and the script r
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition |
 | 1.1 | 2026-12-29 | §3 adds the `removed` table (deleting shared articles) |
+| 1.2 | 2026-12-29 | §1 adds the private bucket `duole-share-images` |

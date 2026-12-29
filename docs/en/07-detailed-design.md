@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-07 |
-| Version | 1.2 |
+| Version | 1.3 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/07-detailed-design.md](../zh/07-detailed-design.md) (authoritative) |
 
@@ -224,6 +224,7 @@ flowchart TB
     F -- yes --> G{Path}
     G -- /share/__favorites...<br/>/share/__removed/... --> FV[Favourites and deleting]
     G -- /share/__owner-exit --> OX[Author exit]
+    G -- /share/img/... --> IM[Read the image from private R2]
     G -- other --> OK[Pass through + no-store + noindex]
     LK --> H{Browser asking for a page?<br/>GET/HEAD, Accept has text/html, no RSC header}
     H -- yes --> R302[302 /share-login/?next=normalised path]
@@ -246,7 +247,7 @@ Only `/share/__login` written exactly signs in. Cloudflare's rate-limiting rule 
 | `share-list.tsx` | Batch groups, source and tag filters, favourites filter, private search |
 | `share-reader.tsx` | The article page: language switch (show/hide only, choice kept in localStorage), per-post switch for X, paper links, degraded-content notices |
 | `favorites.tsx` | Reads favourite state after the page opens; a click changes it at once and rolls back with a notice on failure; without permission it opens the unlock dialog and repeats the action once unlocked; shows nothing favourite-related if the state cannot be read. Deleting lives here too: after the confirmation an article disappears only once that is saved (unlike a favourite, which changes first and rolls back); an expired author cookie opens the unlock dialog and the deletion then goes on; opening a deleted article before the next deployment returns to the list |
-| `external-image.tsx` | Outside images: lazy loading, `referrerpolicy="no-referrer"`, placeholder on failure |
+| `external-image.tsx` | Article images (the original address, or a copy under `/share/img/`): lazy, `referrerpolicy="no-referrer"`, placeholder on failure |
 
 The "Shared Reading" navigation item is a plain `<a href="/share/">`, not Next.js `<Link>`: client-side routing would fetch the page data in the background and get only a 401 when signed out, whereas a full navigation lets the middleware send the reader to the password page.
 
@@ -428,3 +429,4 @@ No new batch: the English comes from the existing `.en.md`, or for `summary_only
 | 1.0 | 2026-12-19 | First edition |
 | 1.1 | 2026-12-28 | §5.1 now covers build-time request retries and local fonts |
 | 1.2 | 2026-12-29 | §4 covers deleting shared articles |
+| 1.3 | 2026-12-29 | §4.2 covers reading article images |

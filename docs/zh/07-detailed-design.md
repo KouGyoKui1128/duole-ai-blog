@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-07 |
-| 版本 | 1.2 |
+| 版本 | 1.3 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/07-detailed-design.md](../en/07-detailed-design.md) |
 
@@ -224,6 +224,7 @@ flowchart TB
     F -- 是 --> G{路径}
     G -- /share/__favorites...<br/>/share/__removed/... --> FV[收藏和删除接口]
     G -- /share/__owner-exit --> OX[作者退出]
+    G -- /share/img/... --> IM[从私有 R2 读图片]
     G -- 其他 --> OK[放行 + no-store + noindex]
     LK --> H{浏览器要页面?<br/>GET/HEAD、Accept 含 text/html、无 RSC 头}
     H -- 是 --> R302[302 /share-login/?next=规范化路径]
@@ -246,7 +247,7 @@ flowchart TB
 | `share-list.tsx` | 批次分组、来源和标签筛选、收藏筛选、私有搜索 |
 | `share-reader.tsx` | 好文页：中英切换（只是显示和隐藏，选择记在 localStorage）、X 帖子分条切换、论文链接、降级提示 |
 | `favorites.tsx` | 页面打开后读收藏状态；点击后立即变化，失败回滚并提示；没有权限时弹出解锁框，解锁成功后自动重做刚才的操作；读不到状态时不显示任何收藏相关内容。删除也在这里：确认后等保存成功才从页面上消失（不像收藏那样先变化再回滚）；作者 cookie 失效时弹出解锁框，解锁后继续删除；下次部署前直接打开已删除的好文会跳回列表 |
-| `external-image.tsx` | 外链图片：懒加载、`referrerpolicy="no-referrer"`、失败占位 |
+| `external-image.tsx` | 正文图片（原站地址，或 `/share/img/` 下的副本）：懒加载、`referrerpolicy="no-referrer"`、失败占位 |
 
 导航里"好文共享"用普通 `<a href="/share/">` 而不是 Next.js 的 `<Link>`：客户端路由会在后台取页面数据，未登录时只拿到 401；整页跳转才能让中间件把人带到密码页。
 
@@ -428,3 +429,4 @@ flowchart TB
 | 1.0 | 2026-12-19 | 初版 |
 | 1.1 | 2026-12-28 | §5.1 补上构建时的请求重试和本地字体 |
 | 1.2 | 2026-12-29 | §4 加删除好文 |
+| 1.3 | 2026-12-29 | §4.2 加读取好文图片 |

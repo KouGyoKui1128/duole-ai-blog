@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-11 |
-| 版本 | 1.0 |
+| 版本 | 1.1 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/11-deployment-guide.md](../en/11-deployment-guide.md) |
 
@@ -317,7 +317,19 @@ Cloudflare → **Workers & Pages → duole-ai-blog → Settings → Variables an
 6. **重新部署**：Actions → deploy-static → Run workflow。"Fetch the 好文共享 favourites" 这一步应显示"好文收藏: N 篇"。
 7. **重新登录**：打开 `https://duole.vip/share-login/` 输入作者密码。之前用共享密码登录过的浏览器也要这样做一次，才会出现收藏按钮。
 
-### 8.4 登录限速：WAF 规则
+### 8.4 好文图片：私有 R2（2026-12-29）
+
+掘金的图片地址约 7 天后过期，所以 ai-daily 收录好文时把图片另存到一个私有 bucket，网站在密码锁后面读取。没做这几步时，掘金好文只是没有配图，其他不受影响。
+
+1. **建 bucket**：Cloudflare → **R2 → Create bucket**，名称 `duole-share-images`，Standard 存储。**不要**加 Custom Domain，也**不要**打开 r2.dev 地址，否则图片不用密码就能看。
+2. **绑定到网站**：**Workers & Pages → duole-ai-blog → Settings → Bindings → Add → R2 bucket**，Variable name 填 `SHARE_IMAGES`，选 `duole-share-images`。
+3. **建密钥**：R2 → **Overview → API Tokens** 新建，权限 Object Read & Write，**只限 `duole-share-images`**。记下 Access Key ID 和 Secret Access Key，只显示一次。
+4. **加 Secret**：在 **ai-daily** 仓库加 `R2_ACCOUNT_ID`（Cloudflare 账号 ID，见 §7.2）、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`。和 Vercel 里的同名变量不是同一套密钥。
+5. **重新部署**：Actions → deploy-static → Run workflow，绑定才生效。
+
+验证：用 ai-daily 的"替换或追加好文"表单加一篇掘金文章，登录后能看到配图；换一个没登录的浏览器打开图片地址，应返回 401。
+
+### 8.5 登录限速：WAF 规则
 
 在域名的 WAF 设置里加一条速率限制规则（Rate limiting rule，免费版只有 1 条额度）：
 
@@ -413,3 +425,4 @@ ai-daily 不需要部署服务器，只要配好仓库的 Secrets，Actions 就�
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | 1.0 | 2026-12-19 | 初版。并入原 `docs/DEPLOYMENT.md` 的部署部分和 `docs/DOMAIN.md` |
+| 1.1 | 2026-12-29 | 新增 §8.4 好文图片，原 §8.4 改为 §8.5 |

@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-16 |
-| 版本 | 1.1 |
+| 版本 | 1.2 |
 | 编写日期 | 2026-12-20 |
 | 英文版 | [../en/16-glossary.md](../en/16-glossary.md) |
 
@@ -103,7 +103,7 @@
 | Cloudflare Pages | 静态网站托管，公开站所在 |
 | Pages Functions | 在 Cloudflare 边缘节点上运行的函数，密码锁就是一个 |
 | Direct Upload | Pages 的一种部署方式：在别处（这里是 GitHub Actions）构建好，再上传结果 |
-| R2 | Cloudflare 的对象存储，存图片，地址 `img.duole.vip` |
+| R2 | Cloudflare 的对象存储，存图片：博客图片公开，地址 `img.duole.vip`；好文配图的副本在私有 bucket 里，要密码 |
 | D1 | Cloudflare 的 SQLite 数据库，存好文收藏 |
 | Neon | 托管 PostgreSQL。连接池地址给后端用，直连地址给导出和迁移用 |
 | Render | 托管后端的平台，配置在 `render.yaml` |
@@ -142,3 +142,4 @@
 |---|---|---|
 | 1.0 | 2026-12-20 | 初版。并入根目录原 `GLOSSARY.md` |
 | 1.1 | 2026-12-29 | 新增"删除好文" |
+| 1.2 | 2026-12-29 | R2 一条加入好文配图的私有 bucket |

@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-10 |
-| 版本 | 1.1 |
+| 版本 | 1.2 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/10-development-guide.md](../en/10-development-guide.md) |
 
@@ -143,6 +143,7 @@ backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
 | `SHARE_OWNER_PASSWORD` | Secret | 作者密码，能收藏。不能和 `SHARE_PASSWORD` 相同 |
 | `SHARE_COOKIE_SECRET` | Secret | cookie 签名密钥的一部分 |
 | `SHARE_DB` | D1 绑定 | 收藏数据库 |
+| `SHARE_IMAGES` | R2 绑定 | 好文图片副本的私有 bucket。没绑定时这些图片返回 503，其他功能不受影响 |
 
 没设 `SHARE_PASSWORD` 或 `SHARE_COOKIE_SECRET` 时，`/share/` 一律锁住，登录返回 503（NFR-SEC-05）。
 
@@ -220,7 +221,7 @@ backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
 2. 用 wrangler 带上中间件运行（在 `apps/` 目录）：
 
    ```powershell
-   npx wrangler pages dev out --port 8788 --d1 SHARE_DB=share-favorites-local --binding SHARE_PASSWORD=<本地测试密码> SHARE_OWNER_PASSWORD=<另一个本地测试密码> SHARE_COOKIE_SECRET=<本地随机串>
+   npx wrangler pages dev out --port 8788 --d1 SHARE_DB=share-favorites-local --r2 SHARE_IMAGES=share-images-local --binding SHARE_PASSWORD=<本地测试密码> SHARE_OWNER_PASSWORD=<另一个本地测试密码> SHARE_COOKIE_SECRET=<本地随机串>
    ```
 
    打开 `http://127.0.0.1:8788/share/`，应跳到密码页。本地 D1 由 wrangler 存在 `apps/.wrangler/` 里，第一次收藏时自动建表。
@@ -314,7 +315,7 @@ npm run lint
 npm run build
 ```
 
-- `npm test` 只覆盖构建时的请求重试（`lib/fetch-retry.ts`，9 个测试）。页面、组件和密码锁还没有自动化测试（NFR-MNT-04）。
+- `npm test` 覆盖构建时的请求重试（`lib/fetch-retry.ts`，9 个测试）和密码锁后的好文图片（`lib/share-images.test.mjs`，3 个测试，直接调用中间件）。页面、组件和密码锁的其他部分还没有自动化测试（NFR-MNT-04）。
 - 不要用 `next/font/google`，它会让构建依赖 Google（12 §9.4）。字体在 `app/fonts/`，由 `node scripts/update-fonts.mjs` 下载并生成代码；加字体或更新字体时改这个脚本再运行，不要手改生成的文件。
 - 类型检查靠服务器版构建（`npm run build`）：静态版构建关掉了类型检查，因为它排除了后台路由，会报假错误。
 - 2026-12-19 的 lint 结果：0 个错误，14 个警告（`useEffect` 依赖、`<img>` 标签等），都是旧代码里的。
@@ -390,3 +391,4 @@ git log --oneline -3
 |---|---|---|
 | 1.0 | 2026-12-19 | 初版。并入原 `docs/DEVELOPMENT.md` 和根目录 `CONFIGURATION.md` |
 | 1.1 | 2026-12-28 | §9.3 加入 `npm test` 和本地字体的更新方法 |
+| 1.2 | 2026-12-29 | 加 `SHARE_IMAGES` 绑定和它的测试 |

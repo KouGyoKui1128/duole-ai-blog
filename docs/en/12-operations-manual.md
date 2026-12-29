@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-12 |
-| Version | 1.3 |
+| Version | 1.4 |
 | Date | 2026-12-19 |
 | Chinese original | [../zh/12-operations-manual.md](../zh/12-operations-manual.md) |
 
@@ -230,6 +230,7 @@ Names and locations only. **Values exist only in the places in the "Stored in" c
 | `AUTHOR_EMAIL` / `AUTHOR_PASSWORD` | Render environment | Only on first start, to create the author account | Password at least 12 characters | Spent after first use |
 | `SERVER_API_BASE` | Vercel environment; duole-ai-blog Secrets | Admin forwarding; static build | An address, not a secret | — |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE` | Vercel environment (Production); local `apps/.env.local` | Admin, signing upload addresses | R2 token: Object Read & Write on `duole-media` only | See the R2 dashboard |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (a second set) | ai-daily Secrets | Storing copies of article images | R2 token: Object Read & Write on `duole-share-images` only | See the R2 dashboard |
 | `CLOUDFLARE_API_TOKEN` | duole-ai-blog Secrets | Deploying Pages; reading D1 favourites | Pages: Edit + D1: Read; cannot change DNS | No expiration |
 | `CLOUDFLARE_ACCOUNT_ID` | duole-ai-blog Secrets | Same | Not a secret | — |
 | `SHARE_CONTENT_TOKEN` | duole-ai-blog Secrets | Fetching shared articles at build time | Fine-grained, read-only on ai-daily only | Fill in: ______ |
@@ -291,6 +292,8 @@ A failed deployment keeps the previous successful version live, so it needs no r
 | Failed step Fetch the 好文共享 articles | `SHARE_CONTENT_TOKEN` expired or deleted | Rotate it as in §5.2 |
 | Failed step Fetch the 好文共享 favourites | The deployment token lacks D1 read, or `SHARE_FAVORITES_DB_ID` is wrong | Check the token (11 §8.3 step 4) and the ID. Stopping here is intentional |
 | Failed step Deploy to Cloudflare Pages / Create the Pages project | `CLOUDFLARE_API_TOKEN` invalid or lacking permission | Recreate it as in 11 §7.1 and update the Secret |
+| The batch card says "有配图没存下" (images not saved) | An image could not be downloaded, or ai-daily's R2 keys are invalid or lack permission | Look for `not saved` in the `site` workflow log: `R2 answered HTTP 403` means the keys, recreate them as in 11 §8.4; then fetch the article again with `retranslate` |
+| Every 掘金 image in shared articles shows the placeholder | `SHARE_IMAGES` is not bound to Pages, or the site was not redeployed after binding | Check steps 2 and 5 of 11 §8.4 |
 | An article published in the admin is missing on `duole.vip` | The public site has not been rebuilt | Run `deploy-static` by hand (§3.1) |
 | No 03:23 deployment for several days | The public repository had no activity for 60 days and GitHub disabled the schedule | Re-enable it under Actions → deploy-static; push a commit |
 | The admin is slow, the first sign-in times out | The Render back end is asleep | Wait about a minute and retry |
@@ -384,3 +387,4 @@ The workflow does not retry the whole build, because both causes are handled at 
 | 1.1 | 2026-12-20 | Rewrote §1.2 on scheduled runs from GitHub's run history; filled in the incident log §9.3 |
 | 1.2 | 2026-12-28 | Found and fixed the intermittent static build failures: added §9.4, updated §8 and §9.3 |
 | 1.3 | 2026-12-29 | §3.4 covers deleting on the page and bringing an article back |
+| 1.4 | 2026-12-29 | Adds the article-image keys and troubleshooting |

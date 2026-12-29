@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-11 |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-19 |
 | Chinese original | [../zh/11-deployment-guide.md](../zh/11-deployment-guide.md) |
 
@@ -317,7 +317,19 @@ Without the first two, `/share/` stays locked and sign-in returns 503. **Changes
 6. **Redeploy**: Actions → deploy-static → Run workflow. The step "Fetch the 好文共享 favourites" should report the number of favourites.
 7. **Sign in again**: open `https://duole.vip/share-login/` and enter the author's password. A browser that signed in with the shared password before must do this once to see the favourite button.
 
-### 8.4 Sign-in rate limit: WAF rule
+### 8.4 Article images: private R2 (2026-12-29)
+
+掘金 image addresses expire after about 7 days, so ai-daily copies them to a private bucket when it publishes an article, and the site reads them behind the password lock. Without these steps 掘金 articles simply have no images; nothing else changes.
+
+1. **Create the bucket**: Cloudflare → **R2 → Create bucket**, name `duole-share-images`, Standard storage. Do **not** add a custom domain and do **not** turn on the r2.dev address, or the images can be seen without the password.
+2. **Bind it to the site**: **Workers & Pages → duole-ai-blog → Settings → Bindings → Add → R2 bucket**, variable name `SHARE_IMAGES`, bucket `duole-share-images`.
+3. **Create the keys**: R2 → **Overview → API Tokens**, new token with Object Read & Write on **`duole-share-images` only**. Note the Access Key ID and Secret Access Key; they are shown once.
+4. **Add the secrets** to the **ai-daily** repository: `R2_ACCOUNT_ID` (the Cloudflare account ID, see §7.2), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`. These are not the keys stored under the same names in Vercel.
+5. **Redeploy**: Actions → deploy-static → Run workflow, so that the binding applies.
+
+Check: add a 掘金 article with ai-daily's form "替换或追加好文"; its images show once signed in. Opening an image address in a browser that is not signed in gives 401.
+
+### 8.5 Sign-in rate limit: WAF rule
 
 Add a rate-limiting rule in the domain's WAF settings (the Free plan allows one):
 
@@ -413,3 +425,4 @@ Real loading speed in mainland China has to be measured from a mainland network 
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition. Merges the deployment parts of the old `docs/DEPLOYMENT.md` and `docs/DOMAIN.md` |
+| 1.1 | 2026-12-29 | New §8.4 on article images; the old §8.4 is now §8.5 |

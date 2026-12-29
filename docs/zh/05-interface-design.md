@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-05 |
-| 版本 | 1.1 |
+| 版本 | 1.2 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/05-interface-design.md](../en/05-interface-design.md) |
 
@@ -231,10 +231,12 @@ flowchart LR
 | PUT | `/share/__favorites/<id>` | 作者身份 | — | 204；重复收藏不报错 |
 | DELETE | `/share/__favorites/<id>` | 作者身份 | — | 204 |
 | PUT | `/share/__removed/<id>` | 作者身份 | — | 204，从站上删除这篇好文；重复删除不报错 |
+| GET、HEAD | `/share/img/<好文 ID>/<20 位哈希>.<扩展名>` | 已登录 | — | 好文图片的副本，扩展名限 webp、png、jpg、gif、avif；404 没有这张图；503 没绑定 R2 |
 | POST | `/share/__owner-exit` | 作者身份 | — | 204，换成读者 cookie；读者调用返回 403 |
 
 - `role: "owner"` 时只接受作者密码，用来在读者身份下解锁收藏。
 - 收藏和删除接口：没登录 401，读者改收藏或删除 403，没绑定 D1 返回 503。
+- 图片的类型由扩展名决定，带 `X-Content-Type-Options: nosniff` 和 `Cache-Control: private, max-age=31536000, immutable`：文件名是内容哈希，不会变，只有读者自己的浏览器缓存。
 - 没有恢复接口，恢复在 D1 控制台做（12 §3.4）。
 - 只有原样路径 `/share/__login` 能登录，编码或大小写变体会被当作普通请求锁住（配合 WAF 限速）。
 
@@ -329,3 +331,4 @@ flowchart LR
 |---|---|---|
 | 1.0 | 2026-12-19 | 初版，取代 `docs/API.md` |
 | 1.1 | 2026-12-29 | IF-05 加删除接口，IF-06 多读一张表 |
+| 1.2 | 2026-12-29 | IF-05 加读取好文图片 |
