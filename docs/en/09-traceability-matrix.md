@@ -31,7 +31,7 @@
 | Non-functional requirements | 34 | 27 | 7 |
 | Total | 125 | 110 | 15 |
 
-Requirements without cases are the 4 functional requirements not implemented (FR-BLOG-17, FR-BLOG-18, FR-PIP-15, FR-OPS-09), the 2 non-functional requirements not implemented (NFR-SEC-10, NFR-MNT-04), and constraints and non-functional requirements ensured by bills, platform terms or the design itself, where a test case does not fit. Each reason is in the Notes column below. 08 has 113 cases in all.
+Requirements without cases are the 4 functional requirements not implemented (FR-BLOG-17, FR-BLOG-18, FR-PIP-15, FR-OPS-09), the 2 non-functional requirements not implemented (NFR-SEC-10, NFR-MNT-04), and constraints and non-functional requirements ensured by bills, platform terms or the design itself, where a test case does not fit. Each reason is in the Notes column below. 08 has 114 cases in all.
 
 ## 3. Matrix
 
@@ -96,14 +96,14 @@ Requirements without cases are the 4 functional requirements not implemented (FR
 |---|---|---|---|---|---|
 | FR-SHR-01 | Must | Implemented | 03 §2.3; 07 §4.3 | TC-SHR-01 |  |
 | FR-SHR-02 | Must | Implemented | 05 §6; 06 S01; 07 §4.3 | TC-SHR-02, TC-SHR-06, TC-SHR-12 |  |
-| FR-SHR-03 | Must | Implemented | 03 §5.6, §6.2; 07 §4.2 | TC-SHR-03, TC-SHR-04, TC-SHR-05 |  |
+| FR-SHR-03 | Must | Implemented | 03 §5.6, §6.2; 07 §4.2 | TC-SHR-03, TC-SHR-04, TC-SHR-05, TC-SHR-30 |  |
 | FR-SHR-04 | Must | Implemented | 05 §6; 07 §4.2 | TC-SHR-07, TC-SHR-08, TC-SHR-09 |  |
 | FR-SHR-05 | Must | Implemented | 06 S02; 07 §4.1 | TC-SHR-13 |  |
 | FR-SHR-06 | Should | Implemented | 06 S02; 07 §4.3 | TC-SHR-14 |  |
 | FR-SHR-07 | Should | Implemented | 07 §3.4, §4.3 | TC-SHR-15 |  |
 | FR-SHR-08 | Must | Implemented | 06 S03; 07 §4.3 | TC-SHR-16 |  |
 | FR-SHR-09 | Could | Implemented (its source, the X crawler, is not) | 04 §4.5; 06 S03 | TC-SHR-17 |  |
-| FR-SHR-10 | Should | Implemented | 06 S03; 07 §4.3 | TC-SHR-18 |  |
+| FR-SHR-10 | Should | Implemented | 06 S03; 07 §4.3 | TC-SHR-18, TC-SHR-30 |  |
 | FR-SHR-11 | Must | Implemented | 07 §3.3 | TC-SHR-19 |  |
 | FR-SHR-12 | Should | Implemented | 04 §3; 05 §6; 07 §4.2, §4.3 | TC-SHR-20, TC-SHR-21, TC-SHR-22 |  |
 | FR-SHR-13 | Must | Implemented | 04 §5; 07 §4.1 | TC-SHR-23, TC-SHR-29 |  |

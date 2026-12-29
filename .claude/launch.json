@@ -42,7 +42,7 @@
     {
       "name": "static-out-with-lock-8788",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "apps", "exec", "--", "wrangler", "pages", "dev", "out", "--cwd", "apps", "--port", "8788", "--d1", "SHARE_DB=share-favorites-local", "--binding", "SHARE_PASSWORD=local-reader", "SHARE_OWNER_PASSWORD=local-owner", "SHARE_COOKIE_SECRET=local-secret"],
+      "runtimeArgs": ["--prefix", "apps", "exec", "--", "wrangler", "pages", "dev", "out", "--cwd", "apps", "--port", "8788", "--d1", "SHARE_DB=share-favorites-local", "--r2", "SHARE_IMAGES=share-images-local", "--binding", "SHARE_PASSWORD=local-reader", "SHARE_OWNER_PASSWORD=local-owner", "SHARE_COOKIE_SECRET=local-secret"],
       "port": 8788
     }
   ]

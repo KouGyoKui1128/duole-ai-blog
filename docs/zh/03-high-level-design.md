@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-03 |
-| 版本 | 1.0 |
+| 版本 | 1.1 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/03-high-level-design.md](../en/03-high-level-design.md) |
 
@@ -106,6 +106,7 @@ flowchart LR
       DNS[DNS<br/>duole.vip]
       PAGES[Pages 项目 duole-ai-blog<br/>静态文件 + Functions]
       R2[(R2 bucket duole-media<br/>img.duole.vip)]
+      R2S[(R2 bucket duole-share-images<br/>私有，经 Functions 读取)]
       D1[(D1 duole-share)]
       WAF[WAF 限速规则]
     end
@@ -381,3 +382,4 @@ sequenceDiagram
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | 1.0 | 2026-12-19 | 初版，取代 `docs/ARCHITECTURE.md` |
+| 1.1 | 2026-12-29 | 部署图加私有 bucket `duole-share-images` |

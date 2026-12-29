@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-04 |
-| 版本 | 1.1 |
+| 版本 | 1.2 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/04-database-design.md](../en/04-database-design.md) |
 
@@ -18,12 +18,13 @@
 
 ### 1.2 数据存储一览
 
-系统有四种存储，各管一类数据：
+系统有四种存储，各管一类数据（R2 有两个 bucket）：
 
 | 存储 | 位置 | 存什么 | 谁读写 |
 |---|---|---|---|
 | PostgreSQL | Neon（新加坡区域） | 作者账号、文章、合集、标签、项目、简历 | 后端读写；静态构建经后端读取 |
 | Cloudflare R2 | bucket `duole-media` | 图片 | 后台直传写入；读者经 `img.duole.vip` 读取 |
+| Cloudflare R2 | bucket `duole-share-images`（私有） | 好文里地址会过期的图片，键为 `<好文 ID>/<内容哈希>.<扩展名>` | ai-daily 收录好文时写入；好文中间件读取 |
 | Cloudflare D1 | 数据库 `duole-share` | 好文收藏 | 好文中间件读写；构建时读取 |
 | Git 仓库里的文件 | ai-daily（私有） | 日报状态、候选池、批次状态、归档、好文 Markdown | ai-daily 工作流读写；博客构建时只读 `site/share/` |
 
@@ -375,3 +376,4 @@ ai-daily/
 |---|---|---|
 | 1.0 | 2026-12-19 | 初版 |
 | 1.1 | 2026-12-29 | §3 加 `removed` 表（删除好文） |
+| 1.2 | 2026-12-29 | §1 加私有 bucket `duole-share-images` |

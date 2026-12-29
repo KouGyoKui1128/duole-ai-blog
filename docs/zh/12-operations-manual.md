@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-12 |
-| 版本 | 1.3 |
+| 版本 | 1.4 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/12-operations-manual.md](../en/12-operations-manual.md) |
 
@@ -230,6 +230,7 @@ powershell -ExecutionPolicy Bypass -File scripts\export-production.ps1
 | `AUTHOR_EMAIL` / `AUTHOR_PASSWORD` | Render 环境变量 | 只在第一次启动时建作者账号 | 密码至少 12 个字符 | 用过即失效 |
 | `SERVER_API_BASE` | Vercel 环境变量；duole-ai-blog Secrets | 后台转发；静态构建 | 不是密钥，只是地址 | — |
 | `R2_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_BUCKET`、`R2_PUBLIC_BASE` | Vercel 环境变量（Production）；本机 `apps/.env.local` | 后台签上传地址 | R2 token：Object Read & Write，只限 `duole-media` | 以 R2 控制台为准 |
+| `R2_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`（另一套） | ai-daily Secrets | 存好文图片的副本 | R2 token：Object Read & Write，只限 `duole-share-images` | 以 R2 控制台为准 |
 | `CLOUDFLARE_API_TOKEN` | duole-ai-blog Secrets | 部署 Pages；读 D1 收藏 | Pages: Edit + D1: Read，不能改 DNS | No expiration |
 | `CLOUDFLARE_ACCOUNT_ID` | duole-ai-blog Secrets | 同上 | 不是密钥 | — |
 | `SHARE_CONTENT_TOKEN` | duole-ai-blog Secrets | 构建时拉取好文 | fine-grained，只读 ai-daily 一个仓库 | 填写：______ |
@@ -291,6 +292,8 @@ GitHub fine-grained token 有到期日。创建时记下 GitHub 显示的日期�
 | 失败步骤是 Fetch the 好文共享 articles | `SHARE_CONTENT_TOKEN` 过期或被删 | 按 §5.2 换 token |
 | 失败步骤是 Fetch the 好文共享 favourites | 部署 token 没有 D1 读权限，或 `SHARE_FAVORITES_DB_ID` 填错 | 检查 token 权限（11 §8.3 第 4 步）和 ID。这一步失败就停止部署，是故意的 |
 | 失败步骤是 Deploy to Cloudflare Pages / Create the Pages project | `CLOUDFLARE_API_TOKEN` 失效或权限不够 | 按 11 §7.1 重新建 token，更新 Secret |
+| 批次卡片写"有配图没存下" | 图片下载失败，或 ai-daily 的 R2 密钥失效、权限不对 | 看 `site` 工作流日志里 `not saved` 的原因：`R2 answered HTTP 403` 是密钥问题，按 11 §8.4 重建；修好后用 `retranslate` 重新抓取这篇 |
+| 好文里的掘金图片全部显示"图片无法加载" | Pages 没绑定 `SHARE_IMAGES`，或绑定后没重新部署 | 按 11 §8.4 第 2、5 步检查 |
 | 后台发了文章，`duole.vip` 上没有 | 公开站还没重新构建 | 手动运行 `deploy-static`（§3.1） |
 | 好几天都没有 03:23 的自动部署 | 公开仓库 60 天没有活动，GitHub 停用了定时任务 | 到 Actions → deploy-static 重新启用；推送一个提交 |
 | 后台打开很慢、第一次登录超时 | Render 后端在休眠 | 等约 1 分钟再试 |
@@ -384,3 +387,4 @@ node apps\scripts\migrate-images-to-r2.mjs --apply
 | 1.1 | 2026-12-20 | 按 GitHub 运行记录改写 §1.2 的定时任务说明，补上故障记录 §9.3 |
 | 1.2 | 2026-12-28 | 查明并修复静态站构建偶发失败：新增 §9.4，更新 §8 和 §9.3 |
 | 1.3 | 2026-12-29 | §3.4 加页面删除的说明和恢复方法 |
+| 1.4 | 2026-12-29 | 加好文图片的密钥和故障处理 |

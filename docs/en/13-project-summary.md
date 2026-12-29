@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-13 |
-| Version | 1.2 |
+| Version | 1.3 |
 | Date | 2026-12-20 |
 | Chinese original | [../zh/13-project-summary.md](../zh/13-project-summary.md) |
 
@@ -210,7 +210,7 @@ In suggested order of priority:
 |---|---|---|---|---|
 | 1 | The digest schedule is unreliable; a whole day can pass with no digest | FR-DLY-01, NFR-AVL-03 | Use a punctual external scheduler (for example a Cloudflare Workers Cron Trigger) to call the GitHub API at 08:17 and trigger `workflow_dispatch`; also add a "no run today" check with an alert | High |
 | 2 | Projects and resume pages are empty | G2 | Enter projects (this blog and ai-daily, for a start) and the resume in the admin | High |
-| 3 | No automated tests for the lock middleware or the front end | NFR-MNT-04 | Test `functions/_middleware.ts` first, covering 08's TC-SHR bypass cases; then unit-test the pure functions in `lib/` | High |
+| 3 | No automated tests for the lock middleware (except its image endpoint) or the front end | NFR-MNT-04 | Extend the tests of `functions/_middleware.ts` first (`lib/share-images.test.mjs` shows how), covering 08's TC-SHR bypass cases; then unit-test the pure functions in `lib/` | High |
 | 4 | Tests do not run on push | 10 §9.5 | Add a workflow running pytest, the Node tests and lint | Medium |
 | 5 | No rate limit on admin sign-in | NFR-SEC-10 | Count failed sign-ins in the back end, or add a WAF rule for `admin.duole.vip`'s sign-in endpoint | Medium |
 | 6 | Measure access from mainland China; the fallback for the admin there | NFR-ACC-01, NFR-ACC-02, TC-OPS-15 | Measure in the first week after returning, then decide whether to move the admin to Cloudflare | After return |
@@ -236,3 +236,4 @@ The main shortcomings are three: the digest's timeliness suffers from GitHub's s
 | 1.0 | 2026-12-20 | First edition |
 | 1.1 | 2026-12-28 | Open item 12: cause found and fixed |
 | 1.2 | 2026-12-29 | §3 now counts deleting shared articles, added after closure |
+| 1.3 | 2026-12-29 | Open item 3: the image endpoint now has automated tests |

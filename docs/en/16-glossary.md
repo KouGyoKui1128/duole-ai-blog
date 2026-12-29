@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-16 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-20 |
 | Chinese original | [../zh/16-glossary.md](../zh/16-glossary.md) |
 
@@ -103,7 +103,7 @@
 | Cloudflare Pages | Static-site hosting, where the public site lives |
 | Pages Functions | Functions run on Cloudflare's edge; the password lock is one |
 | Direct Upload | A Pages deployment mode: build elsewhere (here, GitHub Actions) and upload the result |
-| R2 | Cloudflare's object storage, holding images at `img.duole.vip` |
+| R2 | Cloudflare's object storage, holding images: the blog's are public at `img.duole.vip`, the copies of shared-article images are in a private bucket behind the password |
 | D1 | Cloudflare's SQLite database, holding shared-article favourites |
 | Neon | Hosted PostgreSQL. The pooled address is for the back end, the direct one for export and migrations |
 | Render | The platform hosting the back end, configured in `render.yaml` |
@@ -142,3 +142,4 @@
 |---|---|---|
 | 1.0 | 2026-12-20 | First edition. Merges the old root `GLOSSARY.md` |
 | 1.1 | 2026-12-29 | Added "deleted" |
+| 1.2 | 2026-12-29 | The R2 entry covers the private bucket for shared-article images |

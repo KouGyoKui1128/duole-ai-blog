@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-10 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-19 |
 | Chinese original | [../zh/10-development-guide.md](../zh/10-development-guide.md) |
 
@@ -143,6 +143,7 @@ These exist only in the Cloudflare Pages project settings (production) or in the
 | `SHARE_OWNER_PASSWORD` | Secret | The author's password, which can favourite. Must differ from `SHARE_PASSWORD` |
 | `SHARE_COOKIE_SECRET` | Secret | Part of the cookie signing key |
 | `SHARE_DB` | D1 binding | The favourites database |
+| `SHARE_IMAGES` | R2 binding | The private bucket with copies of article images. Unbound, those images return 503 and nothing else changes |
 
 Without `SHARE_PASSWORD` or `SHARE_COOKIE_SECRET`, `/share/` stays locked and sign-in returns 503 (NFR-SEC-05).
 
@@ -220,7 +221,7 @@ The static build is what `duole.vip` serves, and the only build with 好文共�
 2. Serve it with the middleware (in `apps/`):
 
    ```powershell
-   npx wrangler pages dev out --port 8788 --d1 SHARE_DB=share-favorites-local --binding SHARE_PASSWORD=<local test password> SHARE_OWNER_PASSWORD=<another local test password> SHARE_COOKIE_SECRET=<local random string>
+   npx wrangler pages dev out --port 8788 --d1 SHARE_DB=share-favorites-local --r2 SHARE_IMAGES=share-images-local --binding SHARE_PASSWORD=<local test password> SHARE_OWNER_PASSWORD=<another local test password> SHARE_COOKIE_SECRET=<local random string>
    ```
 
    Open `http://127.0.0.1:8788/share/`; it should send you to the password page. wrangler keeps the local D1 in `apps/.wrangler/`; the table is created on the first favourite.
@@ -314,7 +315,7 @@ npm run lint
 npm run build
 ```
 
-- `npm test` covers only build-time request retries (`lib/fetch-retry.ts`, 9 tests). Pages, components and the lock still have no automated tests (NFR-MNT-04).
+- `npm test` covers build-time request retries (`lib/fetch-retry.ts`, 9 tests) and the article images behind the lock (`lib/share-images.test.mjs`, 3 tests that call the middleware). Pages, components and the rest of the lock still have no automated tests (NFR-MNT-04).
 - Do not use `next/font/google`: it makes the build depend on Google (12 §9.4). Fonts live in `app/fonts/`; `node scripts/update-fonts.mjs` downloads them and generates the code. To add or refresh a font, change and run that script rather than editing the generated files.
 - Type checking comes from the server build (`npm run build`): the static build turns it off, because leaving out the admin routes produces false errors.
 - Lint on 2026-12-19: 0 errors, 14 warnings (`useEffect` dependencies, `<img>` tags and so on), all in older code.
@@ -390,3 +391,4 @@ If there are changes that are not yours, or the branch is wrong, work in another
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition. Merges the old `docs/DEVELOPMENT.md` and the root `CONFIGURATION.md` |
 | 1.1 | 2026-12-28 | §9.3 adds `npm test` and how to refresh the local fonts |
+| 1.2 | 2026-12-29 | Adds the `SHARE_IMAGES` binding and its tests |

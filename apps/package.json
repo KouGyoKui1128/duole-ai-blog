@@ -8,7 +8,7 @@
     "build:static": "node scripts/build-static.mjs",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/fetch-retry.test.mjs"
+    "test": "node --test lib/fetch-retry.test.mjs lib/share-images.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.2.4",

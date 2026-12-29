@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-03 |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/03-high-level-design.md](../zh/03-high-level-design.md) (authoritative) |
 
@@ -106,6 +106,7 @@ flowchart LR
       DNS[DNS<br/>duole.vip]
       PAGES[Pages project duole-ai-blog<br/>static files + Functions]
       R2[(R2 bucket duole-media<br/>img.duole.vip)]
+      R2S[(R2 bucket duole-share-images<br/>private, read through Functions)]
       D1[(D1 duole-share)]
       WAF[WAF rate-limit rule]
     end
@@ -381,3 +382,4 @@ The Shared Reading identities (shared password / author password) and the admin 
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition, replacing `docs/ARCHITECTURE.md` |
+| 1.1 | 2026-12-29 | Deployment diagram gains the private bucket `duole-share-images` |

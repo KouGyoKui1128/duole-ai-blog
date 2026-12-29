@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-02 |
-| Version | 1.2 |
+| Version | 1.3 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/02-requirements.md](../zh/02-requirements.md) (authoritative) |
 
@@ -267,7 +267,7 @@ The author can also do everything a visitor or shared reader can; those links ar
 | FR-SHR-07 | Shared-article search covers only shared articles (title, summary, body) and is completely separate from site search | Should | Implemented |
 | FR-SHR-08 | Article page: English articles switch between Chinese and English, Chinese by default, the choice remembered, no request on switching; papers show title and abstract with links to the arXiv abstract page, HTML version and PDF; summary-only articles point the reader to the original; failed translations show English only with a notice | Must | Implemented |
 | FR-SHR-09 | An X thread is shown post by post, each with its own language switch | Could | Implemented (its source, the X crawler, is not) |
-| FR-SHR-10 | The article page has the original link, contents, previous/next within the batch and a copyright notice at the bottom; images load from the original site, lazily, with a placeholder when they fail | Should | Implemented |
+| FR-SHR-10 | The article page has the original link, contents, previous/next within the batch and a copyright notice at the bottom; images load from the original site, lazily, with a placeholder when they fail; images whose address expires (掘金) are copied and need the password like the articles | Should | Implemented |
 | FR-SHR-11 | Raw HTML in a shared article's Markdown is never rendered | Must | Implemented |
 | FR-SHR-12 | Favourites: the author can add and remove them; shared readers see the marks and can filter by them but not change them — the button opens an author-password unlock dialog, and once unlocked the action completes by itself; the author can step back to reader identity | Should | Implemented |
 | FR-SHR-13 | The site keeps only shared articles whose batch date is within the last six months; favourites stay for good; `hidden` articles never go live | Must | Implemented |
@@ -466,3 +466,4 @@ There are 34 non-functional requirements. Not complete: NFR-ACC-02 and NFR-AVL-0
 | 1.0 | 2026-12-19 | First edition |
 | 1.1 | 2026-12-20 | After checking GitHub's run history, FR-DLY-01 and NFR-AVL-03 are now partly implemented |
 | 1.2 | 2026-12-29 | Added FR-SHR-16 (deleting shared articles) |
+| 1.3 | 2026-12-29 | FR-SHR-10 covers images whose address expires |

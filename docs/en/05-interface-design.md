@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-05 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/05-interface-design.md](../zh/05-interface-design.md) (authoritative) |
 
@@ -231,10 +231,12 @@ All handled by `apps/functions/_middleware.ts`, every path under `/share/`.
 | PUT | `/share/__favorites/<id>` | Author identity | — | 204; adding twice is not an error |
 | DELETE | `/share/__favorites/<id>` | Author identity | — | 204 |
 | PUT | `/share/__removed/<id>` | Author identity | — | 204, deletes the article from the site; deleting twice is not an error |
+| GET, HEAD | `/share/img/<article ID>/<20-digit hash>.<extension>` | Signed in | — | The copy of an article image; the extension is webp, png, jpg, gif or avif. 404 no such image; 503 R2 is not bound |
 | POST | `/share/__owner-exit` | Author identity | — | 204, swaps in a reader cookie; 403 for a reader |
 
 - With `role: "owner"` only the author password is accepted; this unlocks favourites from reader identity.
 - Favourites and deleting: 401 when not signed in, 403 when a reader tries to change a favourite or delete, 503 when D1 is not bound.
+- An image's type comes from its extension, with `X-Content-Type-Options: nosniff` and `Cache-Control: private, max-age=31536000, immutable`: the name is a content hash and never changes, and only the reader's own browser caches it.
 - There is no endpoint for bringing an article back; that is done in the D1 console (12 §3.4).
 - Only the literal path `/share/__login` signs in; encoded or differently cased variants are locked like any other request (which keeps the WAF limit effective).
 
@@ -329,3 +331,4 @@ Every fetcher has a timeout and retries, and returns a "source failed" result in
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition, replacing `docs/API.md` |
 | 1.1 | 2026-12-29 | IF-05 gains the delete endpoint; IF-06 reads one more table |
+| 1.2 | 2026-12-29 | IF-05 gains reading article images |

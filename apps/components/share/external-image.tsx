@@ -3,7 +3,8 @@
 import { useState, type ComponentProps } from "react"
 
 /**
- * Images in shared articles stay on the original site (docs/design/share.md §4.3):
+ * Images in shared articles stay on the original site (docs/design/share.md §4.3), except
+ * those whose address expires, which are copies under /share/img/ (§4.7):
  * lazy, without a referrer, and replaced by a quiet placeholder when they fail.
  * Spans, not figure, because Markdown puts images inside a paragraph.
  */
