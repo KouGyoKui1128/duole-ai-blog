@@ -99,19 +99,22 @@
 .sh-cli p { margin: 0; }
 .sh-cli .sh-mono { font-size: 12px; color: var(--fg); }
 
-/* ---------- favourites ---------- */
+/* ---------- favourites and deleting ---------- */
 .sh-fav { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .sh-fav.on { color: var(--brass); }
 .sh-favw { display: inline-flex; align-items: center; gap: 8px; }
-/* In the list the icon sits in each item's top right corner, level with its first line. */
+/* In the list the icons sit in each item's top right corner, level with its first line. */
 .sh-it { position: relative; }
 .sh-it .sh-im { padding-right: 36px; }
-.sh-favw-icon { position: absolute; top: 19px; right: -11px; flex-direction: row-reverse; }
+.sh-it:has(.sh-rm) .sh-im { padding-right: 76px; }
+.sh-acts { position: absolute; top: 19px; right: -11px; display: flex; align-items: center; }
+.sh-favw-icon { flex-direction: row-reverse; }
 .sh-favw-icon .sh-fave { padding: 4px 0 4px 8px; background: var(--bg); }
 .sh-favi { width: 40px; height: 40px; padding: 0; justify-content: center; border: 0; background: none; transition: color .15s; }
 button.sh-favi { cursor: pointer; }
 button.sh-favi:hover { color: var(--fg); }
 button.sh-favi.on:hover { color: var(--brass); }
+button.sh-rm:hover { color: var(--danger); }
 .sh-favb { gap: 8px; background: none; cursor: pointer; }
 .sh-favb:hover svg { transform: none; }
 .sh-favb.on svg { color: var(--brass); }
@@ -119,7 +122,7 @@ button.sh-favi.on:hover { color: var(--brass); }
 .sh-fave:empty { display: none; }
 .sh-favc { display: inline-flex; align-items: center; gap: 6px; }
 
-/* Unlock dialog: a native <dialog> in the top layer, styled like the password page. */
+/* Unlock and delete dialogs: a native <dialog> in the top layer, styled like the password page. */
 .sh-dlg { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 32px 28px 24px; border: 1px solid var(--line); border-radius: 2px; background: var(--raise); color: var(--fg); }
 .sh-dlg::backdrop { background: rgba(5, 6, 8, .62); }
 .sh-dlg h2 { margin: 0; font-size: 28px; font-weight: 400; }
@@ -129,6 +132,7 @@ button.sh-favi.on:hover { color: var(--brass); }
 .sh-dlgf .btn { flex: 1; justify-content: center; cursor: pointer; }
 .sh-dlgf .btn:not(.solid) { background: none; color: var(--fg); }
 .sh-dlgf .btn:disabled { opacity: .45; cursor: not-allowed; }
+.sh-dlgf .btn.sh-danger, .sh-dlgf .btn.sh-danger:hover { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
 
 /* "博主身份 · 退出" at the end of the list page's stats. */
 .sh-exit { padding: 0; border: 0; background: none; color: var(--brass); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -282,7 +286,7 @@ button.sh-favi.on:hover { color: var(--brass); }
   .sh-aen { font-size: 16px; }
   .sh-aact .btn { width: 100%; }
   .sh-favw-full { width: 100%; flex-direction: column; }
-  .sh-favw-icon { top: 13px; }
+  .sh-acts { top: 13px; }
   .sh-ab .prose { font-size: 16.5px; }
   .sh-ab .prose h2 { font-size: 24px; }
   .sh-ab .prose h3 { font-size: 19px; }

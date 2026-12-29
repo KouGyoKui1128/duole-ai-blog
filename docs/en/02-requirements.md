@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-02 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/02-requirements.md](../zh/02-requirements.md) (authoritative) |
 
@@ -273,6 +273,7 @@ The author can also do everything a visitor or shared reader can; those links ar
 | FR-SHR-13 | The site keeps only shared articles whose batch date is within the last six months; favourites stay for good; `hidden` articles never go live | Must | Implemented |
 | FR-SHR-14 | Without real shared articles the build uses fictional samples from the repository and the page says it is showing sample data | Should | Implemented |
 | FR-SHR-15 | Shared articles are never indexed by search engines and never appear on the home page, the blog list or site search | Must | Implemented |
+| FR-SHR-16 | Deleting: the author can delete a poor shared article from the site, after a confirmation; it stops showing at once, gets no page from the next deployment on, and is never picked again; favourites can be deleted too | Should | Implemented |
 
 ### 4.4 AI Daily (DLY)
 
@@ -317,7 +318,7 @@ The author can also do everything a visitor or shared reader can; those links ar
 | FR-OPS-01 | The static site is built and deployed on a push to main, daily at 03:23 Beijing time, by hand, and on a shared-article update notice; two deploys never overlap | Must | Implemented |
 | FR-OPS-02 | The backend is woken before the build, waiting up to 3 minutes | Must | Implemented |
 | FR-OPS-03 | The build pulls shared articles with a read-only token, never committing or printing their content; without the token it builds from the samples | Must | Implemented |
-| FR-OPS-04 | The build reads the favourites list; when configured but unreadable the deploy stops, so favourites are not taken offline | Must | Implemented |
+| FR-OPS-04 | The build reads the favourites and the deleted articles; when configured but unreadable the deploy stops, so favourites are not taken offline and deleted articles do not come back | Must | Implemented |
 | FR-OPS-05 | A failed, cancelled or timed-out deploy sends a red Feishu alert with a link to the run; the card can be tested by hand | Should | Implemented |
 | FR-OPS-06 | The admin site (Vercel) and backend (Render) deploy automatically after a push to main | Must | Implemented |
 | FR-OPS-07 | The backend creates its tables and runs incremental migrations at start-up | Must | Implemented |
@@ -450,11 +451,11 @@ Details are in 04 Database Design.
 |---|---|---|---|
 | BLOG | 18 | 16 | 2 (RSS and sitemap, AI Q&A) |
 | ADM | 14 | 14 | 0 |
-| SHR | 15 | 15 | 0 (FR-SHR-09's content depends on the X crawler) |
+| SHR | 16 | 16 | 0 (FR-SHR-09's content depends on the X crawler) |
 | DLY | 11 | 10 | 1 (arrival before 08:30) |
 | PIP | 15 | 14 | 1 (X crawler) |
 | OPS | 9 | 8 | 1 (remove Vercel Blob) |
-| Total | 82 | 77 | 5 |
+| Total | 83 | 78 | 5 |
 
 There are 34 non-functional requirements. Not complete: NFR-ACC-02 and NFR-AVL-03 (partly), NFR-SEC-10 and NFR-MNT-04; the mainland measurement for NFR-ACC-01 waits until the author moves back.
 
@@ -464,3 +465,4 @@ There are 34 non-functional requirements. Not complete: NFR-ACC-02 and NFR-AVL-0
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition |
 | 1.1 | 2026-12-20 | After checking GitHub's run history, FR-DLY-01 and NFR-AVL-03 are now partly implemented |
+| 1.2 | 2026-12-29 | Added FR-SHR-16 (deleting shared articles) |

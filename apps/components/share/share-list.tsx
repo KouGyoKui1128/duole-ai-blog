@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
 
-import { BookmarkIcon, FavoriteButton, useFavorites } from "@/components/share/favorites"
+import { BookmarkIcon, FavoriteButton, RemoveButton, useFavorites } from "@/components/share/favorites"
 import type { ShareBatch, ShareListItem, ShareSourceType } from "@/lib/share"
 
 // Duplicated from lib/share.ts, which reads files and cannot be bundled for the browser.
@@ -61,7 +61,10 @@ function Item({ item, query }: { item: ShareListItem; query: string }) {
           </>
         ) : null}
       </div>
-      <FavoriteButton id={item.id} title={item.title} variant="icon" />
+      <div className="sh-acts">
+        <RemoveButton id={item.id} title={item.title} variant="icon" />
+        <FavoriteButton id={item.id} title={item.title} variant="icon" />
+      </div>
       <h3 className="serif sh-itt">
         <Link href={`/share/${item.id}/`}>
           <Highlight text={item.title} query={query} />
@@ -104,12 +107,20 @@ function CloseIcon({ size = 14 }: { size?: number }) {
   )
 }
 
-export function ShareList({ batches, tags }: ShareListProps) {
+export function ShareList({ batches: built, tags }: ShareListProps) {
   const [query, setQuery] = useState("")
   const [type, setType] = useState<ShareSourceType | "all">("all")
   const [picked, setPicked] = useState<string[]>([])
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const favorites = useFavorites()
+  // Articles deleted since the last deployment are still in the built page.
+  const batches = useMemo(
+    () =>
+      built
+        .map((batch) => ({ ...batch, items: batch.items.filter((item) => !favorites.removed.includes(item.id)) }))
+        .filter((batch) => batch.items.length > 0),
+    [built, favorites.removed],
+  )
   const [shown, setShown] = useState(BATCHES_SHOWN)
   const [sheet, setSheet] = useState(false)
   const [bodies, setBodies] = useState<Map<string, string> | null>(null)
@@ -165,7 +176,7 @@ export function ShareList({ batches, tags }: ShareListProps) {
       .map(({ item }) => item)
   }, [batches, bodies, favorites.ids, favoritesOnly, filtering, picked, q, type])
 
-  // Hidden articles may still be in the list of favourites, so count the ones on the page.
+  // Hidden and deleted articles may still be in the list of favourites, so count the ones on the page.
   const favoriteCount = useMemo(() => {
     const ids = new Set(favorites.ids)
     return batches.reduce((n, batch) => n + batch.items.filter((item) => ids.has(item.id)).length, 0)

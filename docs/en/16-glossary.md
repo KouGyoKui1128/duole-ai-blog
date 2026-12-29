@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-16 |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-20 |
 | Chinese original | [../zh/16-glossary.md](../zh/16-glossary.md) |
 
@@ -43,12 +43,13 @@
 | 好文共享 | Shared Reading | The password-protected reading area (`/share/`) holding outside articles picked automatically, for the author and those with the password only | repost area, news, subscription, public section |
 | 好文 | Shared Article | One article in shared reading. Its author is the outside original author, not the site's author; the content is produced by ai-daily, never passes through the admin and is not in the database. English ones come with a machine-translated Chinese full text | article (that means the author's own), English Article (the author's English original), draft |
 | 共享密码 | Shared password | The password for shared-reading readers (`SHARE_PASSWORD`). Changing it makes everyone who used it sign in again | access code, passphrase |
-| 作者密码 | Author's password | The author's own password for shared reading (`SHARE_OWNER_PASSWORD`); only signing in with it allows favouriting. Not the admin password | administrator password, admin password |
+| 作者密码 | Author's password | The author's own password for shared reading (`SHARE_OWNER_PASSWORD`); only signing in with it allows favouriting and deleting. Not the admin password | administrator password, admin password |
 | 收藏 | Favorite | A mark the author puts on a shared article. Favourites stay on the site for good, outside the retention period. Only the author can favourite; readers can see favourites but not change them | like, pin, select (selecting is a pipeline step) |
 | 批次 | Batch | The group of shared articles ai-daily produces every 3 days, at most 10. The list is grouped by batch | issue, round |
 | 保留期 | Retention period | Shared articles stay on the site for 6 months from the day they were added, then go offline automatically; favourites excepted | validity, expiry |
 | 已审阅 | Reviewed | A shared article the author has edited by hand (`reviewed: true`); never overwritten automatically | proofread, confirmed |
-| 下线 | Hidden | A shared article no longer shown (`hidden: true`), for example at the original author's request | deleted (the file is still there) |
+| 下线 | Hidden | A shared article marked `hidden: true` in its ai-daily file and no longer shown, for example at the original author's request | deleted (that is done on the page) |
+| 删除好文 | Deleted | A poor shared article the author took off the site with the delete button. Its ID is kept in D1 and the ai-daily file stays, so it is never picked again | hidden, unfavourited |
 | 示例数据 | Samples | Fictional shared articles used to build when the real ones are absent (`apps/content/share-samples/`); the page says so | test data, fake data |
 
 ### 1.4 AI Daily and the shared-article pipeline
@@ -140,3 +141,4 @@
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-12-20 | First edition. Merges the old root `GLOSSARY.md` |
+| 1.1 | 2026-12-29 | Added "deleted" |

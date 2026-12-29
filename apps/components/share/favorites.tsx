@@ -1,18 +1,31 @@
 'use client'
 
+import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 
-// The Author's favourites, kept in Cloudflare D1 behind functions/_middleware.ts
-// (docs/design/share.md §5.6). The pages are static, so the list is fetched in the
+import { showToast } from "@/components/site/toast"
+
+// The Author's favourites and deleted articles, kept in Cloudflare D1 behind
+// functions/_middleware.ts (docs/design/share.md §5.6, §5.7). The pages are static, so the list is fetched in the
 // browser, once, and shared by every component. Only the Author's own password may change it.
 // Everyone sees the bookmark buttons; a reader who presses one is asked for that password,
-// and once it is given the change goes through. Where the endpoint does not exist (next dev)
-// or is not set up, `ready` stays false and nothing about favourites is shown.
+// and once it is given the change goes through. The delete buttons are for the Author only.
+// A deleted article stays in the built pages until the next deployment, so until then it is
+// hidden here. Where the endpoint does not exist (next dev) or is not set up, `ready` stays
+// false and none of this is shown.
 
 const ENDPOINT = "/share/__favorites"
+const REMOVED = "/share/__removed"
 const LOGIN = "/share/__login"
 const OWNER_EXIT = "/share/__owner-exit"
+const REMOVED_MESSAGE = "这篇好文已删除"
+const REMOVE_FAILED_MESSAGE = "没有删除，请重试"
+
+interface PendingChange {
+  id: string
+  action: "favorite" | "remove"
+}
 
 interface FavoritesState {
   ready: boolean
@@ -21,13 +34,15 @@ interface FavoritesState {
   canUnlock: boolean
   /** Newest first. */
   ids: readonly string[]
+  /** Articles the Author deleted from the site. */
+  removed: readonly string[]
   /** Articles whose last change was not saved. */
   failed: Readonly<Record<string, true>>
-  /** The article whose button opened the unlock dialog; its change is made once unlocked. */
-  unlocking: string | null
+  /** The change that opened the unlock dialog; it is made once unlocked. */
+  unlocking: PendingChange | null
 }
 
-const INITIAL: FavoritesState = { ready: false, canEdit: false, canUnlock: false, ids: [], failed: {}, unlocking: null }
+const INITIAL: FavoritesState = { ready: false, canEdit: false, canUnlock: false, ids: [], removed: [], failed: {}, unlocking: null }
 let state = INITIAL
 let loading = false
 const saving = new Set<string>()
@@ -48,8 +63,8 @@ function subscribe(listener: () => void) {
 async function fetchState(): Promise<boolean> {
   const res = await fetch(ENDPOINT)
   if (!res.ok) return false
-  const body = (await res.json()) as { canEdit: boolean; canUnlock?: boolean; ids: string[] }
-  update({ ready: true, canEdit: body.canEdit, canUnlock: Boolean(body.canUnlock), ids: body.ids })
+  const body = (await res.json()) as { canEdit: boolean; canUnlock?: boolean; ids: string[]; removed?: string[] }
+  update({ ready: true, canEdit: body.canEdit, canUnlock: Boolean(body.canUnlock), ids: body.ids, removed: body.removed ?? [] })
   return true
 }
 
@@ -73,7 +88,7 @@ function withFavorite(id: string, on: boolean): string[] {
 /** Shows the change at once and takes it back if it could not be saved. Without the right, asks for it. */
 async function toggle(id: string) {
   if (!state.canEdit) {
-    if (state.canUnlock) update({ unlocking: id })
+    if (state.canUnlock) update({ unlocking: { id, action: "favorite" } })
     return
   }
   if (saving.has(id)) return
@@ -87,7 +102,7 @@ async function toggle(id: string) {
     const res = await fetch(`${ENDPOINT}/${id}`, { method: on ? "PUT" : "DELETE" })
     if (res.status === 401 || res.status === 403) {
       // The owner cookie expired or was replaced: unlock again, then the change is retried.
-      update({ ids: withFavorite(id, !on), canEdit: false, unlocking: state.canUnlock ? id : null })
+      update({ ids: withFavorite(id, !on), canEdit: false, unlocking: state.canUnlock ? { id, action: "favorite" } : null })
     } else if (!res.ok) {
       update({ ids: withFavorite(id, !on), failed: { ...state.failed, [id]: true } })
     }
@@ -96,6 +111,25 @@ async function toggle(id: string) {
   } finally {
     saving.delete(id)
   }
+}
+
+type RemoveResult = "ok" | "locked" | "failed"
+
+/** Deletes an article from the site. Not shown until it is saved, unlike a favourite: it cannot be taken back here. */
+async function remove(id: string): Promise<RemoveResult> {
+  try {
+    const res = await fetch(`${REMOVED}/${id}`, { method: "PUT" })
+    if (res.status === 401 || res.status === 403) {
+      update({ canEdit: false, unlocking: state.canUnlock ? { id, action: "remove" } : null })
+      return "locked"
+    }
+    if (!res.ok) return "failed"
+  } catch {
+    return "failed"
+  }
+  update({ removed: [...state.removed, id] })
+  showToast(REMOVED_MESSAGE)
+  return "ok"
 }
 
 type UnlockResult = "ok" | "wrong" | "throttled" | "unconfigured" | "failed"
@@ -117,9 +151,10 @@ async function unlock(password: string): Promise<UnlockResult> {
   } catch {
     return "failed"
   }
-  const id = state.unlocking
+  const pending = state.unlocking
   update({ unlocking: null })
-  if (id) void toggle(id)
+  if (pending?.action === "favorite") void toggle(pending.id)
+  if (pending?.action === "remove" && (await remove(pending.id)) === "failed") showToast(REMOVE_FAILED_MESSAGE)
   return "ok"
 }
 
@@ -188,9 +223,159 @@ export function FavoriteButton({ id, title, variant }: { id: string; title: stri
       <span className="sh-fave" role="status">
         {failed[id] ? "没有保存，请重试" : ""}
       </span>
-      {unlocking === id ? createPortal(<UnlockDialog />, document.body) : null}
+      {unlocking?.id === id ? createPortal(<UnlockDialog action={unlocking.action} />, document.body) : null}
     </span>
   )
+}
+
+interface ModalProps {
+  title: string
+  description: React.ReactNode
+  onClose: () => void
+  children: React.ReactNode
+}
+
+/** The native <dialog> keeps focus inside and closes on Esc. The child marked data-autofocus gets the focus. */
+function Modal({ title, description, onClose, children }: ModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const element = dialog.current
+    if (!element) return
+    const opener = document.activeElement as HTMLElement | null
+    element.showModal()
+    element.querySelector<HTMLElement>("[data-autofocus]")?.focus()
+    return () => {
+      if (element.open) element.close()
+      opener?.focus()
+    }
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className="sh-dlg"
+      aria-labelledby="sh-dlg-title"
+      aria-describedby="sh-dlg-desc"
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <h2 id="sh-dlg-title" className="serif">
+        {title}
+      </h2>
+      <p id="sh-dlg-desc" className="sh-dlgp">
+        {description}
+      </p>
+      {children}
+    </dialog>
+  )
+}
+
+function TrashIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.2 10.5v6M13.8 10.5v6" />
+    </svg>
+  )
+}
+
+/** Deletes an article from the site after asking. Only shown while the Author is unlocked. */
+export function RemoveButton({ id, title, variant }: { id: string; title: string; variant: "icon" | "full" }) {
+  const { ready, canEdit } = useFavorites()
+  const [asking, setAsking] = useState(false)
+  if (!ready || !canEdit) return null
+  return (
+    <>
+      <button
+        type="button"
+        className={variant === "full" ? "btn sh-favb sh-rm" : "sh-fav sh-favi sh-rm"}
+        aria-haspopup="dialog"
+        aria-label={variant === "icon" ? `删除《${title}》` : undefined}
+        title="从好文共享里删除"
+        onClick={() => setAsking(true)}
+      >
+        <TrashIcon size={variant === "icon" ? 18 : 16} />
+        {variant === "full" ? <span>删除</span> : null}
+      </button>
+      {asking ? createPortal(<RemoveDialog id={id} title={title} onClose={() => setAsking(false)} />, document.body) : null}
+    </>
+  )
+}
+
+function RemoveDialog({ id, title, onClose }: { id: string; title: string; onClose: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  const confirm = async () => {
+    setBusy(true)
+    setFailed(false)
+    const result = await remove(id)
+    // On success, or when the unlock dialog takes over, this dialog goes away with its button.
+    if (result !== "failed") return
+    setBusy(false)
+    setFailed(true)
+  }
+
+  return (
+    <Modal
+      title="删除这篇好文？"
+      description={
+        <>
+          《{title}》会从好文共享里消失，所有读者都看不到，以后也不会再被收录。页面上不能恢复。
+        </>
+      }
+      onClose={() => {
+        if (!busy) onClose()
+      }}
+    >
+      <p className="sh-fmsg" aria-live="polite">
+        {failed ? REMOVE_FAILED_MESSAGE : ""}
+      </p>
+      <div className="sh-dlgf">
+        <button type="button" className="btn" data-autofocus onClick={onClose} disabled={busy}>
+          取消
+        </button>
+        <button type="button" className="btn solid sh-danger" onClick={() => void confirm()} disabled={busy}>
+          {busy ? (
+            <>
+              <span className="sh-spin" aria-hidden="true" />
+              <span>正在删除…</span>
+            </>
+          ) : (
+            <span>删除</span>
+          )}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+/** On an article's own page: once it is deleted, by this click or earlier, back to the list. */
+export function LeaveWhenRemoved({ id }: { id: string }) {
+  const router = useRouter()
+  const gone = useFavorites().removed.includes(id)
+  useEffect(() => {
+    if (!gone) return
+    showToast(REMOVED_MESSAGE)
+    router.replace("/share/")
+  }, [gone, router])
+  return null
+}
+
+/** How many articles the list page shows; the build counted the ones deleted since. */
+export function ArticleCount({ ids }: { ids: string[] }) {
+  const { removed } = useFavorites()
+  return <b>{ids.filter((id) => !removed.includes(id)).length.toLocaleString("en-US")}</b>
+}
+
+const UNLOCK_TEXT: Record<PendingChange["action"], { title: string; description: string }> = {
+  favorite: { title: "解锁收藏", description: "收藏仅限博主。为了安全，请输入博主专用密码解锁。" },
+  remove: { title: "重新解锁", description: "博主身份已失效，这篇好文还没有删除。输入博主专用密码后会继续删除。" },
 }
 
 const UNLOCK_MESSAGES: Record<Exclude<UnlockResult, "ok">, string> = {
@@ -200,26 +385,13 @@ const UNLOCK_MESSAGES: Record<Exclude<UnlockResult, "ok">, string> = {
   failed: "暂时无法验证，请稍后再试",
 }
 
-/** A modal asking for the Author's password; the native <dialog> keeps focus inside and closes on Esc. */
-function UnlockDialog() {
-  const dialog = useRef<HTMLDialogElement>(null)
+/** Asks for the Author's password. */
+function UnlockDialog({ action }: { action: PendingChange["action"] }) {
   const input = useRef<HTMLInputElement>(null)
   const [password, setPassword] = useState("")
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<Exclude<UnlockResult, "ok"> | null>(null)
-
-  useEffect(() => {
-    const element = dialog.current
-    if (!element) return
-    const opener = document.activeElement as HTMLElement | null
-    element.showModal()
-    input.current?.focus()
-    return () => {
-      if (element.open) element.close()
-      opener?.focus()
-    }
-  }, [])
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -234,26 +406,8 @@ function UnlockDialog() {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className="sh-dlg"
-      aria-labelledby="sh-dlg-title"
-      aria-describedby="sh-dlg-desc"
-      onCancel={(event) => {
-        event.preventDefault()
-        closeUnlock()
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) closeUnlock()
-      }}
-    >
+    <Modal {...UNLOCK_TEXT[action]} onClose={closeUnlock}>
       <form onSubmit={submit} noValidate>
-        <h2 id="sh-dlg-title" className="serif">
-          解锁收藏
-        </h2>
-        <p id="sh-dlg-desc" className="sh-dlgp">
-          收藏仅限博主。为了安全，请输入博主专用密码解锁。
-        </p>
         {/* Lets a password manager keep this password apart from the shared one. */}
         <input type="text" name="username" autoComplete="username" value="博主" readOnly hidden />
         <label className="sh-flabel" htmlFor="sh-owner-password">
@@ -262,6 +416,7 @@ function UnlockDialog() {
         <div className={`sh-pwrow${error === "wrong" ? " err" : ""}`}>
           <input
             ref={input}
+            data-autofocus
             id="sh-owner-password"
             name="password"
             type={show ? "text" : "password"}
@@ -300,7 +455,7 @@ function UnlockDialog() {
         </div>
         <p className="sh-fnote">解锁后 7 天内有效，可以随时退出博主身份</p>
       </form>
-    </dialog>
+    </Modal>
   )
 }
 

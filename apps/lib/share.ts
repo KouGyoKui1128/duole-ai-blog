@@ -18,8 +18,9 @@ import { STATIC_EXPORT } from "@/lib/build-mode"
 
 const CONTENT_DIR = path.join(process.cwd(), "content", "share")
 const SAMPLES_DIR = path.join(process.cwd(), "content", "share-samples")
-// Written by scripts/fetch-share-favorites.mjs before a deployment; git ignores it.
+// Written by scripts/fetch-share-favorites.mjs before a deployment; git ignores them.
 const FAVORITES_FILE = path.join(process.cwd(), "content", "share-favorites.json")
+const REMOVED_FILE = path.join(process.cwd(), "content", "share-removed.json")
 const RETENTION_MONTHS = 6
 const ARTICLE_FILE = /^[0-9a-f]{6,40}\.md$/
 // Batches are dated in Beijing time.
@@ -248,17 +249,17 @@ function retentionStart(): string {
   return start.toISOString().slice(0, 10)
 }
 
-/** Ids of the Author's favourites, which never expire. Empty when the list was not fetched (local builds). */
-async function favoriteIds(): Promise<Set<string>> {
+/** The ids in a file written before the build. Empty when it was not fetched (local builds). */
+async function readIds(file: string): Promise<Set<string>> {
   let source: string
   try {
-    source = await readFile(FAVORITES_FILE, "utf8")
+    source = await readFile(file, "utf8")
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return new Set()
     throw error
   }
   const ids: unknown = JSON.parse(source)
-  if (!Array.isArray(ids)) throw new Error(`好文收藏的格式不对: ${FAVORITES_FILE}`)
+  if (!Array.isArray(ids)) throw new Error(`好文 id 列表的格式不对: ${file}`)
   return new Set(ids.filter((id): id is string => typeof id === "string"))
 }
 
@@ -274,8 +275,11 @@ export function getShareLibrary(): Promise<ShareLibrary> {
     const real = await readDir(CONTENT_DIR)
     if (real.length > 0) {
       const since = retentionStart()
-      const favorites = await favoriteIds()
-      return { articles: real.filter((a) => a.batch >= since || favorites.has(a.id)).sort(byBatchThenScore), isSample: false }
+      // Favourites never expire; what the Author deleted stays off the site, favourite or not.
+      const favorites = await readIds(FAVORITES_FILE)
+      const removed = await readIds(REMOVED_FILE)
+      const kept = real.filter((a) => !removed.has(a.id) && (a.batch >= since || favorites.has(a.id)))
+      return { articles: kept.sort(byBatchThenScore), isSample: false }
     }
     // The samples never expire, so the section can be checked before real batches arrive.
     return { articles: (await readDir(SAMPLES_DIR)).sort(byBatchThenScore), isSample: true }

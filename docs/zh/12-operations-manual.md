@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-12 |
-| 版本 | 1.2 |
+| 版本 | 1.3 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/12-operations-manual.md](../en/12-operations-manual.md) |
 
@@ -114,6 +114,15 @@ GitHub → duole-ai-blog → **Actions → deploy-static → Run workflow**，�
 
 文件格式以 `docs/design/share.md` §6 为准。
 
+质量不好、不想留在站上的，直接在 `/share/` 页面上删除更快（15 §6.4）。原作者要求删除时用 `hidden`：推送后几分钟内页面文件就从 Cloudflare 上换掉；页面上的删除要等下次部署（每天凌晨，或手动运行 `deploy-static`）才去掉文件，在那之前只是不显示。
+
+**恢复在页面上删掉的好文**：Cloudflare 控制台 → D1 → `duole-share` → Console，先查出 ID，再去掉那一行，然后手动运行 `deploy-static`：
+
+```sql
+SELECT id, created_at FROM removed ORDER BY created_at DESC;
+DELETE FROM removed WHERE id = '<好文 ID>';
+```
+
 ### 3.5 检查线上状态
 
 ```powershell
@@ -150,7 +159,7 @@ curl.exe -s https://duole-ai-blog-api.onrender.com/health
 | 数据 | 备份方式 | 什么时候做 |
 |---|---|---|
 | PostgreSQL 全部表 + 引用的 R2 图片 | `scripts/export-production.ps1` 导出 zip | 每录入一批内容后；改表结构、迁移数据之前；每月至少一次 |
-| D1 收藏 | 没有单独备份。数据量很小，丢了的影响是超过 6 个月的好文下线 | — |
+| D1 收藏和删除记录 | 没有单独备份。数据量很小，丢了的影响是超过 6 个月的好文下线、删除过的好文重新出现 | — |
 | ai-daily 的文件（好文、归档、状态） | 本身在 Git 里，有完整历史 | 自动 |
 | 代码 | GitHub | 自动 |
 
@@ -374,3 +383,4 @@ node apps\scripts\migrate-images-to-r2.mjs --apply
 | 1.0 | 2026-12-19 | 初版。并入原 `docs/DEPLOYMENT.md` 的"导出数据"和 `docs/DOMAIN.md` 的日常操作、R2 迁移记录 |
 | 1.1 | 2026-12-20 | 按 GitHub 运行记录改写 §1.2 的定时任务说明，补上故障记录 §9.3 |
 | 1.2 | 2026-12-28 | 查明并修复静态站构建偶发失败：新增 §9.4，更新 §8 和 §9.3 |
+| 1.3 | 2026-12-29 | §3.4 加页面删除的说明和恢复方法 |

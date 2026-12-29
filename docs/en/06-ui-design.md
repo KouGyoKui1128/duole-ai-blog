@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-06 |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/06-ui-design.md](../zh/06-ui-design.md) (authoritative) |
 
@@ -224,7 +224,7 @@ flowchart LR
 │ [Favourites N]            N articles · author · sign out  │
 ├──────────────────────────────────────────────────────────┤
 │ 19 Dec · 10 articles                                      │
-│  Chinese title                                [bookmark]  │
+│  Chinese title                       [delete] [bookmark]  │
 │  Original Title (English articles)                        │
 │  source · author · tags · full / summary / abstract       │
 │  One-sentence summary                                     │
@@ -236,12 +236,13 @@ flowchart LR
 - Grouped by batch, newest first.
 - Filtering and search happen in the browser; search covers shared articles only.
 - Each entry has a bookmark at the top right: the author clicks it directly; a reader's click opens the unlock dialog; without an author password configured only filled marks for existing favourites are shown.
+- Left of the bookmark is a delete button, shown only to the author. It first opens a confirmation (naming the title, and saying that no reader will see it and that the page cannot bring it back) with the focus on Cancel. The entry then disappears at once, the article count drops and a notice confirms it; a failure is reported inside the dialog.
 - With sample data the page says so at the top.
 
 ### S03 Shared article
 
 - Same centred reading column as the article page.
-- Top: title, a prominent link to the original, favourite button, author, source, original publication time, batch, tags.
+- Top: title, a prominent link to the original, favourite button, delete button (author only; returns to the list afterwards), author, source, original publication time, batch, tags.
 - English articles have a Chinese / English switch, Chinese by default.
 - Papers: abstract only, with links to the arXiv abstract page, HTML version and PDF. Summary only: "the body could not be fetched automatically, please read the original". Failed translation: a notice that only the original is shown.
 - X threads: post by post, each with its own language switch; the header shows the author, @handle and engagement.
@@ -307,3 +308,4 @@ flowchart LR
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition |
+| 1.1 | 2026-12-29 | S02 and S03 gain the delete button |

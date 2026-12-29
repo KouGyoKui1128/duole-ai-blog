@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog, including the ai-daily content pipeline |
 | Document ID | DUOLE-DOC-00 |
-| Version | 1.5 |
+| Version | 1.6 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/00-overview.md](../zh/00-overview.md) (authoritative) |
 
@@ -125,3 +125,4 @@ These design documents and mock-ups were written during development and record t
 | 1.3 | 2026-12-19 | Added 10–12; the old `docs/DEVELOPMENT.md` and root `CONFIGURATION.md` merged into 10, `docs/DEPLOYMENT.md` and `docs/DOMAIN.md` into 11 and 12. 08 now lists the deployment alert script's Node tests |
 | 1.4 | 2026-12-20 | Added 13–16; the old root `GLOSSARY.md` merged into 16. The run history showed the digest schedule is unreliable, so FR-DLY-01 and NFR-AVL-03 in 02 are now partly implemented, and 12 records what actually happens and the incidents |
 | 1.5 | 2026-12-28 | 12 records the cause and fix of the intermittent static build failures; 07, 10 and 13 updated to match |
+| 1.6 | 2026-12-29 | Shared Reading gains deleting (FR-SHR-16): 02, 04–09, 12, 13, 15 and 16 updated to match |

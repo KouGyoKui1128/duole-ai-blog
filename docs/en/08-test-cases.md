@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-08 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/08-test-cases.md](../zh/08-test-cases.md) (authoritative) |
 
@@ -167,6 +167,8 @@ For ai-daily, run `python -m pytest -q` at the repository root.
 | TC-SHR-25 | FR-SHR-15, NFR-PRV-01 | Signed in, inspect a shared page's response headers; look at the home page, blog list and site search | `Cache-Control: private, no-store` and `X-Robots-Tag: noindex`; no shared articles on public pages; URLs carry only opaque ids | Manual / E2, E3 | — |
 | TC-SHR-26 | NFR-PRV-01 | Read a `deploy-static` Actions log | Only the number of shared files; no titles or bodies | Inspection / E5 | — |
 | TC-SHR-27 | NFR-MNT-05, CON-06 | Blog side: build with a shared file missing a field or with a wrong `source_type`; ai-daily side: run the writer tests | The blog build fails, naming only the file path; ai-daily's 13 samples are valid, writing them back leaves what the blog reads unchanged, and ai-daily refuses to write what the blog would refuse | Automated + manual / E2 | D site_writer › all_thirteen_samples_are_there_and_valid; D site_writer › writing_a_sample_back_gives_what_the_blog_reads_from_the_original; D site_writer › what_the_blog_would_refuse_is_refused |
+| TC-SHR-28 | FR-SHR-16 | As author: delete one article from the list and one from its page (cancel once, then confirm), reload, open a deleted address directly. As reader: look at the list and an article page; send PUT `/share/__removed/<id>` with a reader cookie, DELETE to it, and a non-hex id | Cancelling changes nothing; confirming removes it at once, the count drops, it stays gone after a reload, and the article page returns to the list; the reader sees neither the delete buttons nor the deleted articles; 403; 405; 404 | Manual / E2 | — |
+| TC-SHR-29 | FR-SHR-16, FR-SHR-13 | Prepare: `share-removed.json` lists A (not a favourite) and B (a favourite); build | Neither has a page, a list entry or an entry in the private search index | Manual / E2 | — |
 
 ## 6. AI Daily (TC-DLY)
 
@@ -232,11 +234,11 @@ For ai-daily, run `python -m pytest -q` at the repository root.
 |---|---|---|---|
 | BLOG | 20 | 8 | 12 |
 | ADM | 21 | 11 | 10 |
-| SHR | 27 | 1 | 26 |
+| SHR | 29 | 1 | 28 |
 | DLY | 13 | 13 | 0 |
 | PIP | 15 | 15 | 0 |
 | OPS | 15 | 3 | 12 |
-| Total | 111 | 51 | 60 |
+| Total | 113 | 51 | 62 |
 
 The Shared Reading lock relies entirely on manual cases: the middleware runs in Cloudflare's runtime and has no automated tests yet. It is the key to leak prevention, so it should come first when front-end tests are added (see the open items in 13).
 
@@ -246,3 +248,4 @@ The Shared Reading lock relies entirely on manual cases: the middleware runs in 
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition |
 | 1.1 | 2026-12-19 | Added the deployment alert script's 8 Node tests (§2.3, TC-OPS-05) |
+| 1.2 | 2026-12-29 | Added TC-SHR-28 and 29 (deleting shared articles) |

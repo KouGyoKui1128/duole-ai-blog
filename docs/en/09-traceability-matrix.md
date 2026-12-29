@@ -24,14 +24,14 @@
 | Constraints | 8 | 4 | 4 |
 | Public blog | 18 | 16 | 2 |
 | Admin | 14 | 14 | 0 |
-| Shared Reading | 15 | 15 | 0 |
+| Shared Reading | 16 | 16 | 0 |
 | AI Daily | 11 | 11 | 0 |
 | Shared-article pipeline | 15 | 14 | 1 |
 | Deployment and operations | 9 | 8 | 1 |
 | Non-functional requirements | 34 | 27 | 7 |
-| Total | 124 | 109 | 15 |
+| Total | 125 | 110 | 15 |
 
-Requirements without cases are the 4 functional requirements not implemented (FR-BLOG-17, FR-BLOG-18, FR-PIP-15, FR-OPS-09), the 2 non-functional requirements not implemented (NFR-SEC-10, NFR-MNT-04), and constraints and non-functional requirements ensured by bills, platform terms or the design itself, where a test case does not fit. Each reason is in the Notes column below. 08 has 111 cases in all.
+Requirements without cases are the 4 functional requirements not implemented (FR-BLOG-17, FR-BLOG-18, FR-PIP-15, FR-OPS-09), the 2 non-functional requirements not implemented (NFR-SEC-10, NFR-MNT-04), and constraints and non-functional requirements ensured by bills, platform terms or the design itself, where a test case does not fit. Each reason is in the Notes column below. 08 has 113 cases in all.
 
 ## 3. Matrix
 
@@ -106,9 +106,10 @@ Requirements without cases are the 4 functional requirements not implemented (FR
 | FR-SHR-10 | Should | Implemented | 06 S03; 07 §4.3 | TC-SHR-18 |  |
 | FR-SHR-11 | Must | Implemented | 07 §3.3 | TC-SHR-19 |  |
 | FR-SHR-12 | Should | Implemented | 04 §3; 05 §6; 07 §4.2, §4.3 | TC-SHR-20, TC-SHR-21, TC-SHR-22 |  |
-| FR-SHR-13 | Must | Implemented | 04 §5; 07 §4.1 | TC-SHR-23 |  |
+| FR-SHR-13 | Must | Implemented | 04 §5; 07 §4.1 | TC-SHR-23, TC-SHR-29 |  |
 | FR-SHR-14 | Should | Implemented | 07 §4.1 | TC-SHR-24 |  |
 | FR-SHR-15 | Must | Implemented | 03 §6.2; 07 §4.2 | TC-BLOG-16, TC-SHR-25 |  |
+| FR-SHR-16 | Should | Implemented | 04 §3; 05 §6; 06 S02, S03; 07 §4.1, §4.2, §4.3 | TC-SHR-28, TC-SHR-29 |  |
 
 ### AI Daily
 

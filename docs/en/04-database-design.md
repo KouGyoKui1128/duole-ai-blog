@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-04 |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/04-database-design.md](../zh/04-database-design.md) (authoritative) |
 
@@ -234,26 +234,34 @@ Indexes: `ix_projects_public_id (is_public, id)`, `ix_projects_created_by_id (cr
 
 With `SEED_DEMO_DATA=true` and an empty database, start-up writes demo articles, projects and a résumé, for local development only. Production must have it false and holds only real content the author entered.
 
-## 3. Cloudflare D1: favourites
+## 3. Cloudflare D1: favourites and deleted articles
 
-Database `duole-share`, bound to the Pages project as `SHARE_DB`. It has one table; the middleware runs `CREATE TABLE IF NOT EXISTS` with every favourites request, so nobody creates it by hand:
+Database `duole-share`, bound to the Pages project as `SHARE_DB`. It has two tables; the middleware runs `CREATE TABLE IF NOT EXISTS` when it handles a request, so nobody creates them by hand:
 
 ```sql
 CREATE TABLE IF NOT EXISTS favorites (
   id TEXT PRIMARY KEY,      -- shared-article ID (10 hex digits)
   created_at TEXT NOT NULL  -- when it was favourited, ISO 8601
 );
+CREATE TABLE IF NOT EXISTS removed (
+  id TEXT PRIMARY KEY,      -- a shared article the author deleted from the site
+  created_at TEXT NOT NULL  -- when it was deleted, ISO 8601
+);
 ```
 
 | Operation | Statement |
 |---|---|
-| List | `SELECT id FROM favorites ORDER BY created_at DESC, id` (most recent first) |
-| Add | `INSERT ... ON CONFLICT (id) DO NOTHING` (adding twice is not an error) |
-| Remove | `DELETE FROM favorites WHERE id = ?` |
+| List favourites | `SELECT id FROM favorites ORDER BY created_at DESC, id` (most recent first) |
+| Add a favourite | `INSERT ... ON CONFLICT (id) DO NOTHING` (adding twice is not an error) |
+| Remove a favourite | `DELETE FROM favorites WHERE id = ?` |
+| List deleted | `SELECT id FROM removed ORDER BY id` |
+| Delete an article | `INSERT INTO removed ... ON CONFLICT (id) DO NOTHING` (deleting twice is not an error) |
+
+Deleting only adds a row to `removed`. The file in ai-daily stays, and because it is there the pipeline never picks the same article again; the row in `favorites` stays too, so an article brought back (12 §3.4) is still a favourite.
 
 Why D1, not a write-back to ai-daily or KV: writing back would need a token on Cloudflare that can write the private repository, plus a deploy on every click; KV can take about a minute to become consistent after a write, so a refresh might show the old state.
 
-At deploy time `apps/scripts/fetch-share-favorites.mjs` reads the favourite IDs through the Cloudflare API into `apps/content/share-favorites.json` (untracked), which the build uses to decide which articles older than six months to keep.
+At deploy time `apps/scripts/fetch-share-favorites.mjs` reads the IDs in both tables through the Cloudflare API into `apps/content/share-favorites.json` and `share-removed.json` (both untracked), which the build uses to decide which articles older than six months to keep and which articles get no page.
 
 ## 4. File-based data (ai-daily repository)
 
@@ -355,7 +363,7 @@ The format is defined by `docs/design/share.md` §6 (CON-06). The field meanings
 |---|---|---|
 | All PostgreSQL tables | Long term | `scripts/export-production.ps1` exports `database.dump` |
 | R2 images | Long term | The same script downloads every image the database references |
-| D1 favourites | Long term | No separate backup; the data is tiny, and losing it only takes articles older than six months offline |
+| D1 favourites and deleted articles | Long term | No separate backup; the data is tiny, and losing it takes articles older than six months offline and brings deleted ones back |
 | ai-daily files | Long term (state files pruned by their own rules) | Already in Git with full history |
 | Shared articles on the site | Six months from the batch date, favourites for good | Recomputed by every build |
 
@@ -366,3 +374,4 @@ The exported zip contains the author's email and password hash, and the script r
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition |
+| 1.1 | 2026-12-29 | §3 adds the `removed` table (deleting shared articles) |

@@ -22,7 +22,7 @@
 **非目标（这次不做）**
 
 - 好文的评论、点赞
-- 多个账号或按人分配权限。只有一个共享密码，外加作者自己的密码（只多一项权限：改收藏）
+- 多个账号或按人分配权限。只有一个共享密码，外加作者自己的密码（多两项权限：改收藏、删除好文）
 - 好文进公开搜索、sitemap 或被搜索引擎收录
 - 后台整体迁到 Cloudflare（只作为预案，见 §9）
 - 公众号来源（ai-daily 那边第二版再加）
@@ -99,7 +99,7 @@ DNS 记录：
 1. checkout 本仓库
 2. checkout `KouGyoKui1128/ai-daily` 到临时目录，只取 `site/share/`（sparse checkout），用 secret `SHARE_CONTENT_TOKEN`。**没设这个 secret 时跳过 2、3 两步**，好文栏目用 `apps/content/share-samples/` 里的虚构示例构建，页面上会提示"现在显示的是示例数据"
 3. 复制到 `apps/content/share/`，然后删掉临时目录。`apps/content/share/` 写进 `.gitignore`，确保它永远不会被提交。日志里只打印文件个数
-4. `node scripts/fetch-share-favorites.mjs`：从 D1 读出收藏的好文 ID，写到 `apps/content/share-favorites.json`（不进 git）。没设 `SHARE_FAVORITES_DB_ID` 时跳过并警告；设了但读取失败就**停止部署**，否则超过 6 个月的收藏会全部下线
+4. `node scripts/fetch-share-favorites.mjs`：从 D1 读出收藏和已删除的好文 ID，写到 `apps/content/share-favorites.json` 和 `share-removed.json`（都不进 git）。没设 `SHARE_FAVORITES_DB_ID` 时跳过并警告；设了但读取失败就**停止部署**，否则超过 6 个月的收藏会全部下线，删除过的好文会重新出现
 5. `npm ci`，然后 `npm run build:static`（`SERVER_API_BASE` 用 secret）
 6. `npx wrangler pages deploy out --project-name <项目名> --branch main`，在 `apps/` 目录下运行，这样 `apps/functions/` 会被一起部署。需要 secret `CLOUDFLARE_API_TOKEN`（只给 Pages 编辑和 D1 读取权限）和 `CLOUDFLARE_ACCOUNT_ID`
 7. `if: failure() || cancelled()`（超时也算）：`.github/scripts/feishu-alert.mjs` 往飞书群发红色告警卡片（复用 ai-daily 那个群的 Webhook，secret 同名），写明触发方式、提交、失败的步骤，附 Actions 运行链接。没设 `FEISHU_WEBHOOK_URL` 时只在日志里警告。手动运行时勾选 `test_alert` 会直接失败，用来测试这张卡片
@@ -154,13 +154,14 @@ DNS 记录：
 - 每条：中文标题（英文好文另起一行小字显示原标题）、来源、作者、标签、一句话中文摘要、是否有全文的标记（全文 / 仅摘要 / 论文摘要）
 - 筛选（在浏览器里完成）：来源类型（论文 / 实验室博客 / Hacker News / X / 中文社区）和标签
 - 收藏：每条右上角有书签按钮，工具栏有"收藏 N"筛选，最近收藏的排在最前（§5.6）
+- 删除：作者身份时，书签左边多一个垃圾桶按钮（§5.7）
 - 搜索框：读取 `/share/search-index.json`，在浏览器里搜索标题、摘要和正文。**和全站 Ctrl K 搜索是两套**：全站搜索的 `search-index.json` 里永远不包含好文
 
 ### 4.3 好文页
 
 沿用博客文章页的居中阅读栏布局和 Markdown 渲染。
 
-- 顶部：标题、原文链接（醒目）、收藏按钮、作者、来源、原文发布时间、收录批次、标签
+- 顶部：标题、原文链接（醒目）、收藏按钮、删除按钮（只有作者看得到）、作者、来源、原文发布时间、收录批次、标签
 - 有英文原文时，显示"中文 / English"切换按钮，默认中文。两种语言都直接写在同一个 HTML 里，切换只是显示和隐藏，不发请求。选择记在 `localStorage` 里
 - 论文类（`kind: abstract`）：只有标题和摘要的中英文，加上 arXiv 摘要页、HTML 版、PDF 的链接
 - 降级类（`kind: summary_only`）：只有中文摘要和原文链接，说明"正文没能自动抓取，请阅读原文"
@@ -189,7 +190,7 @@ DNS 记录：
 ### 4.6 保留期与文件数
 
 - 构建时只收录批次日期在最近 **6 个月**以内的好文（常量写在 `lib/share.ts`）。更早的 Markdown 仍保留在 ai-daily 仓库里，不上站
-- **收藏的好文不受这个限制**，一直留在它原来的批次里。取消收藏后，已经超过 6 个月的好文会在下一次部署时下线。`hidden: true` 优先于收藏
+- **收藏的好文不受这个限制**，一直留在它原来的批次里。取消收藏后，已经超过 6 个月的好文会在下一次部署时下线。`hidden: true` 和在页面上删除（§5.7）都优先于收藏
 - 永久保留的是文字。正文图片直接引用原站地址（§14 第 12 条），原站删图后仍会失效
 - 估算：每 3 天最多 10 篇，6 个月约 600 篇。每篇导出约 2 个文件（`index.html` + RSC 数据 `.txt`），约 1200 个；加上博客本身，仍远低于 Pages 单次部署 2 万个文件的上限
 
@@ -208,7 +209,7 @@ DNS 记录：
 请求（路径规范化后）是 /share 或 /share/...
  ├─ /share/__login → 登录接口（见下）
  ├─ 没设 SHARE_PASSWORD 或 SHARE_COOKIE_SECRET → 一律当作未登录（宁可锁死，不放行）
- ├─ cookie 有效，路径是 /share/__favorites → 收藏接口（§5.6）
+ ├─ cookie 有效，路径是 /share/__favorites 或 /share/__removed/<id> → 收藏和删除接口（§5.6、§5.7）
  ├─ cookie share_session 有效 → 放行（加 Cache-Control: private, no-store 和 X-Robots-Tag: noindex）
  └─ 未登录
       ├─ 浏览器要页面（GET/HEAD，Accept 含 text/html，不带 RSC 头）→ 302 到 /share-login/?next=<规范化后的路径>
@@ -263,12 +264,12 @@ POST /share/__login，请求体 JSON {"password": "..."}
 - 保存收藏时返回 401 或 403（作者 cookie 过期或被换掉），也直接弹出解锁框，解锁后自动重试
 - 作者身份时，列表页统计行末尾显示"博主身份 · 退出"。点"退出"调用 `POST /share/__owner-exit`，换回一张读者 cookie，不需要再输共享密码。这个接口只接受作者 cookie，跨站发不出来（SameSite=Lax）
 
-- 存储：Cloudflare D1 数据库 `duole-share`，在 Pages 项目里绑定为 `SHARE_DB`。只有一张表 `favorites(id, created_at)`，由中间件自动建
+- 存储：Cloudflare D1 数据库 `duole-share`，在 Pages 项目里绑定为 `SHARE_DB`。收藏用表 `favorites(id, created_at)`，由中间件自动建
 - 接口在 `apps/functions/_middleware.ts` 里，排在密码锁之后：
 
 | 请求 | 结果 |
 |---|---|
-| `GET /share/__favorites` | `{ canEdit, canUnlock, ids }`，最近收藏的在前。`canUnlock` 表示设了作者密码，读者可以解锁 |
+| `GET /share/__favorites` | `{ canEdit, canUnlock, ids, removed }`，`ids` 里最近收藏的在前，`removed` 是删除的好文（§5.7）。`canUnlock` 表示设了作者密码，读者可以解锁 |
 | `PUT /share/__favorites/<id>` | 收藏，204。重复收藏不报错 |
 | `DELETE /share/__favorites/<id>` | 取消收藏，204 |
 | `POST /share/__owner-exit` | 作者退出作者身份，换成读者 cookie，204。读者调用返回 403 |
@@ -278,6 +279,17 @@ POST /share/__login，请求体 JSON {"password": "..."}
 - 点收藏**不触发部署**：好文超过 6 个月之前本来就在站上，每次部署都会重新读收藏列表（§3.3 第 4 步）
 
 本地测试：`npm run build:static` 之后启动 `.claude/launch.json` 里的 `static-out-with-lock-8788`，它带密码锁和一个本地 D1，测试密码写在启动参数里。
+
+### 5.7 删除
+
+自动挑选难免选进质量不好的好文，而且不一定有更好的可以换上，所以作者可以直接把它从页面上删掉。
+
+- 按钮只在作者身份时显示，读者看不到（和收藏按钮不同，那个对所有人显示）。读者身份时，先用作者密码登录，或点任意书签解锁
+- 点了先弹出确认框，默认焦点在"取消"。确认后调用 `PUT /share/__removed/<id>`（只接受作者身份，重复删除不报错），保存成功才从页面上消失；返回 401 或 403 时弹出解锁框，解锁后继续删除
+- 存储：同一个 D1 数据库的表 `removed(id, created_at)`，由中间件自动建。**ai-daily 里的文件不动**：流水线靠文件是否存在判断收录过没有，文件留着，同一篇就不会再被选进来
+- 立即生效的部分在浏览器里：列表、搜索、收藏筛选和篇数都去掉这一篇，直接打开它的地址会跳回列表。页面文件要等下次部署（每天凌晨）才去掉，在那之前仍然受密码保护。原作者要求删除时，用 §6 的 `hidden: true`，几分钟内就换掉文件
+- 优先于收藏，但不改收藏记录
+- 页面上没有恢复功能。要恢复，在 D1 控制台去掉 `removed` 里的那一行，再重新部署（docs/zh/12-operations-manual.md §3.4）
 
 ## 6. 好文的文件格式（与 ai-daily 的约定）
 
@@ -331,7 +343,7 @@ arxiv:                       # 只有 arXiv 论文才有
 - `translation_failed: true`：`<id>.md` 的正文会被忽略，只显示 `<id>.en.md`
 - 头部信息用 YAML 的 JSON 兼容模式解析，日期写成 `2026-12-07` 会按字符串读取
 
-**人工修订**：直接在 ai-daily 仓库里改这两个文件，并把 `reviewed` 改成 `true`，推送后几分钟内自动上站（ai-daily 里任何改动 `site/share/` 的推送都会发 `share-updated` 通知，见 ai-daily §15.6）。不想展示某篇，就改 `hidden: true`；作者要求删除时也这样处理。
+**人工修订**：直接在 ai-daily 仓库里改这两个文件，并把 `reviewed` 改成 `true`，推送后几分钟内自动上站（ai-daily 里任何改动 `site/share/` 的推送都会发 `share-updated` 通知，见 ai-daily §15.6）。不想展示某篇，就改 `hidden: true`；原作者要求删除时也这样处理。只是质量不好，在页面上删除更快（§5.7）。
 
 ## 7. 图片迁到 R2
 
@@ -399,6 +411,7 @@ arxiv:                       # 只有 arXiv 论文才有
 - 中间件：无 cookie、过期 cookie、签名错误、改密码后的旧 cookie 都被拦下；正确密码设置 cookie 并跳回；`next` 参数不接受站外地址；`/share/` 下的 `.txt` 数据文件和 `search-index.json` 同样被拦截
 - 绕过：`/SHARE/`、`//share/`、`/x/../share/`、`/%73hare/`、`/%2573hare/`、`/share%2F<id>%2F`、`/share%5C<id>`、带错误转义的 `/%73hare/%ZZ` 都必须被拦下（本地 `wrangler pages dev` 已全部通过）
 - 收藏：共享密码的 cookie 不能改收藏（403），伪造的 `owner.` cookie 无效（401）；超过 6 个月的好文，收藏的留下，没收藏的下线；读不到 D1 时部署停止
+- 删除：共享密码的 cookie 不能删（403）；删除后列表、篇数、搜索里都没有，直接打开跳回列表；重新构建后没有这一页，收藏过的也没有
 - 部署后用 `curl` 实测：未登录访问 `/share/`、`/share/<id>/`、`/share/<id>/index.txt`、`/share/search-index.json` 和上面的编码变体，要页面的请求 302 到 `/share-login/`，其余 401
 - `lib/share.ts`：目录为空、`hidden`、超过 6 个月、`languages` 只有 `zh`、`kind` 三种情况、`translation_failed`
 - 好文页：Markdown 里的原样 HTML（如 `<script>`）不被渲染
@@ -435,3 +448,4 @@ arxiv:                       # 只有 arXiv 论文才有
 | 14 | §6 文件格式或 `apps/lib/share.ts` 的规则有改动时，要同步改 ai-daily 的 `site/writer.py` 和 `tests/fixtures/share-samples/` | 两边各自校验同一份格式 |
 | 15 | （2026-12-10，修订第 7 条）加收藏，收藏的永久保留；只有作者能收藏，用单独的作者密码区分 | 收藏决定好文是否下线，不能让拿到共享密码的人改 |
 | 16 | 收藏存 Cloudflare D1，不写回 ai-daily，不用 KV | 写回仓库要在 Cloudflare 上放能写私有仓库的 token，每点一次就部署一次；KV 写入后最长约一分钟才各处一致，刷新可能看到旧状态 |
+| 17 | （2026-12-29）加删除，只有作者能删；记在 D1，不改 ai-daily 的文件 | 和收藏同一套身份、存储和部署步骤，不需要能写私有仓库的 token；文件留着，流水线不会再收录同一篇 |

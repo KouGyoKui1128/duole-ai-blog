@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-15 |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-20 |
 | Chinese original | [../zh/15-user-manual.md](../zh/15-user-manual.md) |
 
@@ -14,7 +14,7 @@
 
 1. **The admin is at `https://admin.duole.vip`.** Do not use the old `vercel.app` address: image uploads fail there, and it is blocked in mainland China.
 2. **An article published in the admin appears on `duole.vip` only after the public site is rebuilt.** That happens automatically at 03:23 Beijing time each day (in practice often hours later); to publish at once, run the deployment by hand (§4).
-3. **Shared reading has two passwords.** The shared password is for friends; the author's password is yours alone, and only it can favourite.
+3. **Shared reading has two passwords.** The shared password is for friends; the author's password is yours alone, and only it can favourite and delete.
 
 ## 2. Signing in to the admin
 
@@ -112,7 +112,15 @@ Favourites stay on the site for good; the rest go offline 6 months after they we
 - Signed in with the shared password, clicking a bookmark opens an unlock box; enter the author's password to unlock and finish the click.
 - Friends signed in with the shared password see your favourites but cannot change them.
 
-### 6.4 Editing or taking down a shared article
+### 6.4 Deleting a poor shared article
+
+Signed in with the **author's password**, every article has a bin button to the left of the bookmark, and the article page has a 删除 (delete) button at the top. After you confirm:
+
+- The article disappears at once from the list, search and favourites, for your friends too, and is never picked again. Favourites can be deleted as well.
+- No bin button means you are an ordinary reader at the moment: sign in again with the author's password, or click any bookmark to unlock.
+- The page cannot bring it back. If you deleted the wrong one, restore it in the Cloudflare dashboard as described in 12 §3.4.
+
+### 6.5 Editing or taking down a shared article
 
 The files are under `site/share/` in the ai-daily repository; the format is in `docs/design/share.md` §6.
 
@@ -161,6 +169,7 @@ If the digest's picks seem shallow or too few, edit ai-daily's `config/scoring.t
 | Saving says the slug is wrong | Lowercase letters, digits and hyphens only, unique among articles; leave it empty if unsure |
 | I cannot choose a series for an article | The series and the article must be in the same language |
 | No favourite button in shared reading | Sign in with the author's password (§6.3) |
+| No delete button in shared reading | Only shown to the author: sign in with the author's password, or click any bookmark to unlock (§6.4) |
 | A friend cannot get into shared reading | Check you gave the shared password; if you just changed it, send them the new one |
 | No digest today | Most likely GitHub's schedule is late; check in the evening, and run it by hand as in §7.2 if nothing has come by 23:00 |
 
@@ -169,3 +178,4 @@ If the digest's picks seem shallow or too few, edit ai-daily's `config/scoring.t
 | Version | Date | Changes |
 |---|---|---|
 | 1.0 | 2026-12-20 | First edition |
+| 1.1 | 2026-12-29 | Added §6.4 on deleting shared articles; the old §6.4 is now §6.5 |

@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-05 |
-| 版本 | 1.0 |
+| 版本 | 1.1 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/05-interface-design.md](../en/05-interface-design.md) |
 
@@ -227,13 +227,15 @@ flowchart LR
 | 方法 | 路径 | 权限 | 请求 | 响应 |
 |---|---|---|---|---|
 | POST | `/share/__login` | 公开（受 WAF 限速） | `{"password": "...", "role"?: "owner"}`，不超过 2 KB | 204 + Set-Cookie；401 密码错误；405 不是 POST；413 太大；503 没配置密码 |
-| GET | `/share/__favorites` | 已登录 | — | `{"canEdit": bool, "canUnlock": bool, "ids": [...]}`，最近收藏的在前 |
+| GET | `/share/__favorites` | 已登录 | — | `{"canEdit": bool, "canUnlock": bool, "ids": [...], "removed": [...]}`。`ids` 是收藏，最近的在前；`removed` 是作者删除的好文 |
 | PUT | `/share/__favorites/<id>` | 作者身份 | — | 204；重复收藏不报错 |
 | DELETE | `/share/__favorites/<id>` | 作者身份 | — | 204 |
+| PUT | `/share/__removed/<id>` | 作者身份 | — | 204，从站上删除这篇好文；重复删除不报错 |
 | POST | `/share/__owner-exit` | 作者身份 | — | 204，换成读者 cookie；读者调用返回 403 |
 
 - `role: "owner"` 时只接受作者密码，用来在读者身份下解锁收藏。
-- 收藏接口：没登录 401，读者改收藏 403，没绑定 D1 返回 503。
+- 收藏和删除接口：没登录 401，读者改收藏或删除 403，没绑定 D1 返回 503。
+- 没有恢复接口，恢复在 D1 控制台做（12 §3.4）。
 - 只有原样路径 `/share/__login` 能登录，编码或大小写变体会被当作普通请求锁住（配合 WAF 限速）。
 
 **cookie `share_session`**
@@ -253,7 +255,7 @@ flowchart LR
 | 未登录，浏览器要页面（GET/HEAD、Accept 含 text/html、不带 RSC 头） | 302 到 `/share-login/?next=<规范化路径>` |
 | 未登录，其他请求 | 401，正文"需要密码" |
 
-## 7. IF-06 Cloudflare API（读取收藏）
+## 7. IF-06 Cloudflare API（读取收藏和删除记录）
 
 部署工作流里的 `apps/scripts/fetch-share-favorites.mjs`：
 
@@ -261,7 +263,7 @@ flowchart LR
 |---|---|
 | 调用 | Cloudflare D1 的查询 API，数据库 ID 来自 `SHARE_FAVORITES_DB_ID` |
 | 凭据 | `CLOUDFLARE_API_TOKEN`（需要 Account → D1 → Read）、`CLOUDFLARE_ACCOUNT_ID` |
-| 输出 | `apps/content/share-favorites.json`（不进 git） |
+| 输出 | `apps/content/share-favorites.json`、`apps/content/share-removed.json`（都不进 git） |
 | 失败 | 配置了却读不到时退出码非 0，部署停止（FR-OPS-04） |
 
 ## 8. IF-07 好文文件（两个仓库之间）
@@ -326,3 +328,4 @@ flowchart LR
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | 1.0 | 2026-12-19 | 初版，取代 `docs/API.md` |
+| 1.1 | 2026-12-29 | IF-05 加删除接口，IF-06 多读一张表 |

@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-04 |
-| 版本 | 1.0 |
+| 版本 | 1.1 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/04-database-design.md](../en/04-database-design.md) |
 
@@ -234,26 +234,34 @@ erDiagram
 
 `SEED_DEMO_DATA=true` 且数据库为空时，启动会写入演示文章、项目和简历，只用于本地开发。线上必须是 false，线上只有作者自己录入的真实内容。
 
-## 3. Cloudflare D1：好文收藏
+## 3. Cloudflare D1：好文的收藏和删除
 
-数据库 `duole-share`，在 Pages 项目里绑定为 `SHARE_DB`。只有一张表，中间件每次处理收藏请求时用 `CREATE TABLE IF NOT EXISTS` 确保它存在，不需要手动建表：
+数据库 `duole-share`，在 Pages 项目里绑定为 `SHARE_DB`。有两张表，中间件处理请求时用 `CREATE TABLE IF NOT EXISTS` 确保它们存在，不需要手动建表：
 
 ```sql
 CREATE TABLE IF NOT EXISTS favorites (
   id TEXT PRIMARY KEY,      -- 好文 ID（10 位十六进制）
   created_at TEXT NOT NULL  -- 收藏时间，ISO 8601
 );
+CREATE TABLE IF NOT EXISTS removed (
+  id TEXT PRIMARY KEY,      -- 作者从站上删除的好文 ID
+  created_at TEXT NOT NULL  -- 删除时间，ISO 8601
+);
 ```
 
 | 操作 | 语句 |
 |---|---|
-| 读列表 | `SELECT id FROM favorites ORDER BY created_at DESC, id`（最近收藏的在前） |
+| 读收藏 | `SELECT id FROM favorites ORDER BY created_at DESC, id`（最近收藏的在前） |
 | 收藏 | `INSERT ... ON CONFLICT (id) DO NOTHING`（重复收藏不报错） |
-| 取消 | `DELETE FROM favorites WHERE id = ?` |
+| 取消收藏 | `DELETE FROM favorites WHERE id = ?` |
+| 读已删除 | `SELECT id FROM removed ORDER BY id` |
+| 删除好文 | `INSERT INTO removed ... ON CONFLICT (id) DO NOTHING`（重复删除不报错） |
 
-收藏为什么放 D1，不写回 ai-daily 仓库、不用 KV：写回仓库要在 Cloudflare 上放能写私有仓库的 token，而且每点一次都要部署；KV 写入后最长约一分钟才各处一致，刷新可能看到旧状态。
+删除好文只在 `removed` 里记一行：ai-daily 里的文件不动，流水线看到文件还在，就不会再收录同一篇；`favorites` 里的记录也不动，恢复后（12 §3.4）仍是收藏。
 
-部署时 `apps/scripts/fetch-share-favorites.mjs` 通过 Cloudflare API 读出收藏 ID，写到 `apps/content/share-favorites.json`（不进 git），构建时用来决定哪些超过 6 个月的好文要保留。
+收藏和删除为什么放 D1，不写回 ai-daily 仓库、不用 KV：写回仓库要在 Cloudflare 上放能写私有仓库的 token，而且每点一次都要部署；KV 写入后最长约一分钟才各处一致，刷新可能看到旧状态。
+
+部署时 `apps/scripts/fetch-share-favorites.mjs` 通过 Cloudflare API 读出两张表的 ID，写到 `apps/content/share-favorites.json` 和 `share-removed.json`（都不进 git），构建时用来决定哪些超过 6 个月的好文要保留、哪些好文不生成页面。
 
 ## 4. 文件型数据（ai-daily 仓库）
 
@@ -355,7 +363,7 @@ ai-daily/
 |---|---|---|
 | PostgreSQL 全部表 | 长期 | `scripts/export-production.ps1` 导出 `database.dump` |
 | R2 图片 | 长期 | 同一个导出脚本下载数据库里引用到的图片 |
-| D1 收藏 | 长期 | 未单独备份；数据量很小，丢失后影响是超过 6 个月的好文下线 |
+| D1 收藏和删除记录 | 长期 | 未单独备份；数据量很小，丢失后影响是超过 6 个月的好文下线、删除过的好文重新出现 |
 | ai-daily 文件 | 长期（状态文件按各自规则清理） | 本身在 Git 里，有完整历史 |
 | 好文在站上 | 批次日期起 6 个月，收藏的永久 | 由每次构建重新计算 |
 
@@ -366,3 +374,4 @@ ai-daily/
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | 1.0 | 2026-12-19 | 初版 |
+| 1.1 | 2026-12-29 | §3 加 `removed` 表（删除好文） |

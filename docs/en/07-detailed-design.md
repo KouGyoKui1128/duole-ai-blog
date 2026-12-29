@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-07 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-19 |
 | Chinese version | [../zh/07-detailed-design.md](../zh/07-detailed-design.md) (authoritative) |
 
@@ -182,8 +182,8 @@ flowchart LR
 ```mermaid
 flowchart TB
     A[getShareLibrary] --> B{valid shared articles in content/share/?}
-    B -- yes --> C[Read favourites share-favorites.json]
-    C --> D[Keep: batch date within the last six months<br/>or a favourite]
+    B -- yes --> C[Read share-favorites.json<br/>and share-removed.json]
+    C --> D[Drop deleted ones; keep the rest if the batch<br/>is within six months or it is a favourite]
     D --> E[Sort by batch desc, score desc, id]
     B -- no --> S[Read content/share-samples/<br/>isSample = true, samples never expire]
     S --> E
@@ -192,7 +192,7 @@ flowchart TB
 Per-file rules:
 
 - Only `<id>.md` files named by 6–40 hex digits are read, with `<id>.en.md` read alongside; a README and the like are ignored.
-- `hidden: true` is skipped outright (it overrides a favourite).
+- `hidden: true` is skipped outright, and an article the author deleted on the page gets no page either (both override a favourite).
 - Every front-matter field is checked for type and allowed values (`source_type`, `kind`); a bad file throws and fails the build, naming only the file path, never the title.
 - The result is computed once per build (cached in a module variable).
 
@@ -222,7 +222,7 @@ flowchart TB
     E -- yes --> F{Cookie signature valid and unexpired?}
     F -- no --> LK
     F -- yes --> G{Path}
-    G -- /share/__favorites... --> FV[Favourites endpoint]
+    G -- /share/__favorites...<br/>/share/__removed/... --> FV[Favourites and deleting]
     G -- /share/__owner-exit --> OX[Author exit]
     G -- other --> OK[Pass through + no-store + noindex]
     LK --> H{Browser asking for a page?<br/>GET/HEAD, Accept has text/html, no RSC header}
@@ -236,7 +236,7 @@ Only `/share/__login` written exactly signs in. Cloudflare's rate-limiting rule 
 
 **Cookie check** (`roleOf`): split off the `owner.` prefix, the expiry and the signature; expired means invalid; recompute the signature with the matching password and compare. Changing a password invalidates every cookie signed with it.
 
-**Favourites**: make sure the `favorites` table exists; GET returns `{canEdit, canUnlock, ids}`; PUT and DELETE need the author identity and a hex id.
+**Favourites and deleting** (`marks`): make sure the tables needed exist; GET returns `{canEdit, canUnlock, ids, removed}`; PUT and DELETE on favourites and PUT on deleted articles need the author identity and a hex id. The middleware does not block a deleted article's page: until the next deployment the file is still there (behind the password as before) and the browser hides it.
 
 ### 4.3 Page side
 
@@ -245,7 +245,7 @@ Only `/share/__login` written exactly signs in. Cloudflare's rate-limiting rule 
 | `share-login-form.tsx` | `fetch` the sign-in endpoint; on 204 `location.replace(next)`, where `next` must start with `/share/` and contain no `..`; messages by status code |
 | `share-list.tsx` | Batch groups, source and tag filters, favourites filter, private search |
 | `share-reader.tsx` | The article page: language switch (show/hide only, choice kept in localStorage), per-post switch for X, paper links, degraded-content notices |
-| `favorites.tsx` | Reads favourite state after the page opens; a click changes it at once and rolls back with a notice on failure; without permission it opens the unlock dialog and repeats the action once unlocked; shows nothing favourite-related if the state cannot be read |
+| `favorites.tsx` | Reads favourite state after the page opens; a click changes it at once and rolls back with a notice on failure; without permission it opens the unlock dialog and repeats the action once unlocked; shows nothing favourite-related if the state cannot be read. Deleting lives here too: after the confirmation an article disappears only once that is saved (unlike a favourite, which changes first and rolls back); an expired author cookie opens the unlock dialog and the deletion then goes on; opening a deleted article before the next deployment returns to the list |
 | `external-image.tsx` | Outside images: lazy loading, `referrerpolicy="no-referrer"`, placeholder on failure |
 
 The "Shared Reading" navigation item is a plain `<a href="/share/">`, not Next.js `<Link>`: client-side routing would fetch the page data in the background and get only a 401 when signed out, whereas a full navigation lets the middleware send the reader to the password page.
@@ -427,3 +427,4 @@ No new batch: the English comes from the existing `.en.md`, or for `summary_only
 |---|---|---|
 | 1.0 | 2026-12-19 | First edition |
 | 1.1 | 2026-12-28 | §5.1 now covers build-time request retries and local fonts |
+| 1.2 | 2026-12-29 | §4 covers deleting shared articles |

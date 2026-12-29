@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-08 |
-| 版本 | 1.1 |
+| 版本 | 1.2 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/08-test-cases.md](../en/08-test-cases.md) |
 
@@ -167,6 +167,8 @@ ai-daily 在仓库根目录运行 `python -m pytest -q`。
 | TC-SHR-25 | FR-SHR-15、NFR-PRV-01 | 登录后查看好文页的响应头；查看首页、博客列表、全站搜索 | 有 `Cache-Control: private, no-store` 和 `X-Robots-Tag: noindex`；公开页面里没有好文；好文 URL 只有不透明的 id | 手工 / E2、E3 | — |
 | TC-SHR-26 | NFR-PRV-01 | 查看一次 `deploy-static` 的 Actions 日志 | 只有好文文件数，没有任何好文标题或正文 | 检查 / E5 | — |
 | TC-SHR-27 | NFR-MNT-05、CON-06 | 博客侧：放一份头部缺字段或 `source_type` 取值错误的好文再构建；ai-daily 侧：运行写文件测试 | 博客构建失败，错误只写文件路径；ai-daily 的 13 篇示例全部合格，写回后博客读到的内容不变，博客会拒绝的文件 ai-daily 也拒绝写 | 自动 + 手工 / E2 | D site_writer › all_thirteen_samples_are_there_and_valid；D site_writer › writing_a_sample_back_gives_what_the_blog_reads_from_the_original；D site_writer › what_the_blog_would_refuse_is_refused |
+| TC-SHR-28 | FR-SHR-16 | 作者身份：在列表和好文页各删除一篇（先取消一次再确认）、刷新、直接打开已删除的地址；读者身份：查看列表和好文页；用读者 cookie 发 PUT `/share/__removed/<id>`，对它发 DELETE，id 用非十六进制 | 取消时不变；确认后立即消失，篇数减少，刷新后不再出现，好文页回到列表；读者看不到删除按钮，也看不到已删除的好文；403；405；404 | 手工 / E2 | — |
+| TC-SHR-29 | FR-SHR-16、FR-SHR-13 | 准备：`share-removed.json` 里有好文 A（未收藏）和 B（已收藏）；构建 | A、B 都没有页面，列表和私有搜索索引里也没有 | 手工 / E2 | — |
 
 ## 6. AI 日报（TC-DLY）
 
@@ -232,11 +234,11 @@ ai-daily 在仓库根目录运行 `python -m pytest -q`。
 |---|---|---|---|
 | BLOG | 20 | 8 | 12 |
 | ADM | 21 | 11 | 10 |
-| SHR | 27 | 1 | 26 |
+| SHR | 29 | 1 | 28 |
 | DLY | 13 | 13 | 0 |
 | PIP | 15 | 15 | 0 |
 | OPS | 15 | 3 | 12 |
-| 合计 | 111 | 51 | 60 |
+| 合计 | 113 | 51 | 62 |
 
 好文共享的密码锁全部靠手工用例：中间件跑在 Cloudflare 的运行时里，目前没有自动化测试。它是防泄露的关键，以后补前端测试时应该优先给它写（见 13 遗留课题）。
 
@@ -246,3 +248,4 @@ ai-daily 在仓库根目录运行 `python -m pytest -q`。
 |---|---|---|
 | 1.0 | 2026-12-19 | 初版 |
 | 1.1 | 2026-12-19 | 补上部署告警脚本的 8 个 Node 测试（§2.3、TC-OPS-05） |
+| 1.2 | 2026-12-29 | 新增 TC-SHR-28、29（删除好文） |

@@ -45,6 +45,7 @@ next-env.d.ts
 # never be committed to this public repo (docs/design/share.md §2)
 /content/share/
 /content/share-favorites.json
+/content/share-removed.json
 # wrangler pages dev reads local secrets from here
 .dev.vars
 .wrangler

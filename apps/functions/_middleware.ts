@@ -14,15 +14,15 @@
 //   SHARE_PASSWORD       the password the Author hands out
 //   SHARE_COOKIE_SECRET  random, set once
 //   SHARE_OWNER_PASSWORD optional, the Author's own password: also unlocks the section,
-//                        and is the only one that may change the favourites
+//                        and is the only one that may change the favourites or delete articles
 // A cookie is signed with the secret and the password it was given for, so changing a
 // password signs out everyone who used it. A reader's cookie lasts 30 days, the owner's 7,
 // so an owner cookie left on someone else's computer does not last long.
 // If SHARE_PASSWORD or SHARE_COOKIE_SECRET is missing the section stays locked: fail closed.
 //
 // Binding (Pages → Settings → Bindings):
-//   SHARE_DB             D1 database holding the favourites (docs/design/share.md §5.6).
-//                        Without it the pages simply show no favourites.
+//   SHARE_DB             D1 database holding the favourites (docs/design/share.md §5.6) and
+//                        the deleted articles (§5.7). Without it the pages show neither.
 
 interface D1Statement {
   bind: (...values: unknown[]) => D1Statement
@@ -58,6 +58,7 @@ const LOGIN_PATH = "/share/__login"
 const OWNER_EXIT_PATH = "/share/__owner-exit"
 const LOGIN_PAGE = "/share-login/"
 const FAVORITES_PATH = "/share/__favorites"
+const REMOVED_PATH = "/share/__removed"
 const ARTICLE_ID = /^[0-9a-f]{6,40}$/
 const encoder = new TextEncoder()
 
@@ -184,41 +185,63 @@ async function ownerExit(request: Request, env: LockEnv, role: Role): Promise<Re
 }
 
 /**
- * GET /share/__favorites            { canEdit, canUnlock, ids }, newest first
+ * GET /share/__favorites            { canEdit, canUnlock, ids, removed }, ids newest first
  *                                   canUnlock: an owner password is set, so a reader may unlock
+ *                                   removed: articles the Author deleted from the site
  * PUT, DELETE /share/__favorites/<id>   add or remove one; owner only, safe to repeat
+ * PUT /share/__removed/<id>             delete an article from the site; owner only, safe to repeat
  *
- * The deploy workflow reads the same table and keeps these articles past the retention
- * period (scripts/fetch-share-favorites.mjs). Another site cannot make the owner's browser
- * send a PUT or DELETE: the cookie is SameSite=Lax and no CORS headers are ever returned.
+ * The deploy workflow reads the same tables: it keeps the favourites past the retention
+ * period and leaves the deleted articles out (scripts/fetch-share-favorites.mjs). Deleting
+ * does not touch the favourites, so an article brought back is still one. Another site
+ * cannot make the owner's browser send a PUT or DELETE: the cookie is SameSite=Lax and no
+ * CORS headers are ever returned.
  */
-async function favorites(request: Request, env: LockEnv, path: string, role: Role): Promise<Response> {
+async function marks(request: Request, env: LockEnv, path: string, role: Role): Promise<Response> {
   const db = env.SHARE_DB
   if (!db) return plain(503, "not configured")
-  const createTable = db.prepare("CREATE TABLE IF NOT EXISTS favorites (id TEXT PRIMARY KEY, created_at TEXT NOT NULL)")
+  const createFavorites = db.prepare("CREATE TABLE IF NOT EXISTS favorites (id TEXT PRIMARY KEY, created_at TEXT NOT NULL)")
+  const createRemoved = db.prepare("CREATE TABLE IF NOT EXISTS removed (id TEXT PRIMARY KEY, created_at TEXT NOT NULL)")
 
   try {
     if (path === FAVORITES_PATH) {
       if (request.method !== "GET") return plain(405, "Method Not Allowed", { Allow: "GET" })
-      const [, rows] = await db.batch([createTable, db.prepare("SELECT id FROM favorites ORDER BY created_at DESC, id")])
+      const [, , favorites, removed] = await db.batch([
+        createFavorites,
+        createRemoved,
+        db.prepare("SELECT id FROM favorites ORDER BY created_at DESC, id"),
+        db.prepare("SELECT id FROM removed ORDER BY id"),
+      ])
       return Response.json(
-        { canEdit: role === "owner", canUnlock: passwordOf("owner", env) !== null, ids: rows.results.map((row) => row.id) },
+        {
+          canEdit: role === "owner",
+          canUnlock: passwordOf("owner", env) !== null,
+          ids: favorites.results.map((row) => row.id),
+          removed: removed.results.map((row) => row.id),
+        },
         { headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } },
       )
     }
 
-    const id = path.slice(FAVORITES_PATH.length + 1)
+    const removing = path.startsWith(`${REMOVED_PATH}/`)
+    const id = path.slice((removing ? REMOVED_PATH : FAVORITES_PATH).length + 1)
     if (!ARTICLE_ID.test(id)) return plain(404, "not found")
-    if (request.method !== "PUT" && request.method !== "DELETE") return plain(405, "Method Not Allowed", { Allow: "PUT, DELETE" })
+    const methods = removing ? ["PUT"] : ["PUT", "DELETE"]
+    if (!methods.includes(request.method)) return plain(405, "Method Not Allowed", { Allow: methods.join(", ") })
     if (role !== "owner") return plain(403, "owner only")
-    const change =
-      request.method === "PUT"
-        ? db.prepare("INSERT INTO favorites (id, created_at) VALUES (?, ?) ON CONFLICT (id) DO NOTHING").bind(id, new Date().toISOString())
-        : db.prepare("DELETE FROM favorites WHERE id = ?").bind(id)
-    await db.batch([createTable, change])
+    const now = new Date().toISOString()
+    if (removing) {
+      await db.batch([createRemoved, db.prepare("INSERT INTO removed (id, created_at) VALUES (?, ?) ON CONFLICT (id) DO NOTHING").bind(id, now)])
+    } else {
+      const change =
+        request.method === "PUT"
+          ? db.prepare("INSERT INTO favorites (id, created_at) VALUES (?, ?) ON CONFLICT (id) DO NOTHING").bind(id, now)
+          : db.prepare("DELETE FROM favorites WHERE id = ?").bind(id)
+      await db.batch([createFavorites, change])
+    }
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } })
   } catch (error) {
-    console.error("favorites", error)
+    console.error("marks", error)
     return plain(500, "storage error")
   }
 }
@@ -261,7 +284,7 @@ export async function onRequest({ request, env, next }: Context): Promise<Respon
   const role = await roleOf(request, env)
   if (!role) return locked(request, path)
   if (path === OWNER_EXIT_PATH) return ownerExit(request, env, role)
-  if (path === FAVORITES_PATH || path.startsWith(`${FAVORITES_PATH}/`)) return favorites(request, env, path, role)
+  if (path === FAVORITES_PATH || path.startsWith(`${FAVORITES_PATH}/`) || path.startsWith(`${REMOVED_PATH}/`)) return marks(request, env, path, role)
 
   const response = await next()
   const unlocked = new Response(response.body, response)

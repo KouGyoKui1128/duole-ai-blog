@@ -33,8 +33,9 @@ env:
   # A fine-grained token with read access to the private ai-daily repository only.
   # Without it the 好文共享 section is built from the fictional samples.
   SHARE_CONTENT_TOKEN: ${{ secrets.SHARE_CONTENT_TOKEN }}
-  # The D1 database with the favourite 好文, which stay on the site past 6 months.
-  # Once this is set, a deployment that cannot read it fails instead of dropping them.
+  # The D1 database with the favourite 好文, which stay on the site past 6 months, and the
+  # deleted ones, which are left out. Once this is set, a deployment that cannot read it
+  # fails instead of dropping the first or bringing back the second.
   SHARE_FAVORITES_DB_ID: ${{ secrets.SHARE_FAVORITES_DB_ID }}
 
 jobs:
@@ -93,7 +94,7 @@ jobs:
           if [ -n "$SHARE_FAVORITES_DB_ID" ]; then
             node scripts/fetch-share-favorites.mjs
           else
-            echo "::warning::SHARE_FAVORITES_DB_ID is not set; favourites expire after 6 months like the rest"
+            echo "::warning::SHARE_FAVORITES_DB_ID is not set; favourites expire after 6 months like the rest and deleted articles come back"
           fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

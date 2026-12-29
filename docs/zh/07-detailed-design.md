@@ -4,7 +4,7 @@
 |---|---|
 | 系统名称 | 多乐 AI 博客（含 ai-daily） |
 | 文档编号 | DUOLE-DOC-07 |
-| 版本 | 1.1 |
+| 版本 | 1.2 |
 | 编写日期 | 2026-12-19 |
 | 英文版 | [../en/07-detailed-design.md](../en/07-detailed-design.md) |
 
@@ -182,8 +182,8 @@ flowchart LR
 ```mermaid
 flowchart TB
     A[getShareLibrary] --> B{content/share/ 有合格的好文?}
-    B -- 有 --> C[读收藏 share-favorites.json]
-    C --> D[保留：批次日期在最近 6 个月内<br/>或在收藏里]
+    B -- 有 --> C[读 share-favorites.json<br/>和 share-removed.json]
+    C --> D[去掉已删除的；其余的保留：<br/>批次日期在最近 6 个月内或在收藏里]
     D --> E[按批次降序、分数降序、id 排序]
     B -- 没有 --> S[读 content/share-samples/<br/>isSample = true，示例不过期]
     S --> E
@@ -192,7 +192,7 @@ flowchart TB
 逐个文件的规则：
 
 - 只读文件名是 6–40 位十六进制的 `<id>.md`，`<id>.en.md` 跟着它一起读，README 等忽略。
-- `hidden: true` 的直接跳过（优先于收藏）。
+- `hidden: true` 的直接跳过，作者在页面上删除的也不生成（都优先于收藏）。
 - 头部信息逐项校验类型和取值（`source_type`、`kind` 必须在允许的值里），不合格就抛错让构建失败，错误信息只写文件路径，不写标题。
 - 结果在一次构建里只计算一次（缓存在模块变量里）。
 
@@ -222,7 +222,7 @@ flowchart TB
     E -- 是 --> F{cookie 签名有效且未过期?}
     F -- 否 --> LK
     F -- 是 --> G{路径}
-    G -- /share/__favorites... --> FV[收藏接口]
+    G -- /share/__favorites...<br/>/share/__removed/... --> FV[收藏和删除接口]
     G -- /share/__owner-exit --> OX[作者退出]
     G -- 其他 --> OK[放行 + no-store + noindex]
     LK --> H{浏览器要页面?<br/>GET/HEAD、Accept 含 text/html、无 RSC 头}
@@ -236,7 +236,7 @@ flowchart TB
 
 **cookie 校验**（`roleOf`）：拆出 `owner.` 前缀、过期时间和签名；过期就无效；用对应密码重新计算签名比较。改了某个密码，用它签出的 cookie 全部失效。
 
-**收藏接口**：先确保 `favorites` 表存在；GET 返回 `{canEdit, canUnlock, ids}`；PUT / DELETE 要作者身份，id 必须是十六进制。
+**收藏和删除接口**（`marks`）：先确保要用的表存在；GET 返回 `{canEdit, canUnlock, ids, removed}`；收藏的 PUT / DELETE 和删除好文的 PUT 要作者身份，id 必须是十六进制。中间件不拦截已删除好文的页面：在下次部署之前，页面文件还在（仍然受密码保护），由浏览器隐藏。
 
 ### 4.3 页面端
 
@@ -245,7 +245,7 @@ flowchart TB
 | `share-login-form.tsx` | `fetch` 登录接口；204 后 `location.replace(next)`，`next` 只接受 `/share/` 开头、不含 `..` 的路径；按状态码显示提示 |
 | `share-list.tsx` | 批次分组、来源和标签筛选、收藏筛选、私有搜索 |
 | `share-reader.tsx` | 好文页：中英切换（只是显示和隐藏，选择记在 localStorage）、X 帖子分条切换、论文链接、降级提示 |
-| `favorites.tsx` | 页面打开后读收藏状态；点击后立即变化，失败回滚并提示；没有权限时弹出解锁框，解锁成功后自动重做刚才的操作；读不到状态时不显示任何收藏相关内容 |
+| `favorites.tsx` | 页面打开后读收藏状态；点击后立即变化，失败回滚并提示；没有权限时弹出解锁框，解锁成功后自动重做刚才的操作；读不到状态时不显示任何收藏相关内容。删除也在这里：确认后等保存成功才从页面上消失（不像收藏那样先变化再回滚）；作者 cookie 失效时弹出解锁框，解锁后继续删除；下次部署前直接打开已删除的好文会跳回列表 |
 | `external-image.tsx` | 外链图片：懒加载、`referrerpolicy="no-referrer"`、失败占位 |
 
 导航里"好文共享"用普通 `<a href="/share/">` 而不是 Next.js 的 `<Link>`：客户端路由会在后台取页面数据，未登录时只拿到 401；整页跳转才能让中间件把人带到密码页。
@@ -427,3 +427,4 @@ flowchart TB
 |---|---|---|
 | 1.0 | 2026-12-19 | 初版 |
 | 1.1 | 2026-12-28 | §5.1 补上构建时的请求重试和本地字体 |
+| 1.2 | 2026-12-29 | §4 加删除好文 |

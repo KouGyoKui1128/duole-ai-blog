@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-12 |
-| Version | 1.2 |
+| Version | 1.3 |
 | Date | 2026-12-19 |
 | Chinese original | [../zh/12-operations-manual.md](../zh/12-operations-manual.md) |
 
@@ -112,6 +112,15 @@ Edit the files under `site/share/` in the ai-daily repository and push to `maste
 | Fix a translation so it is never overwritten | Edit the text and set `reviewed` to `true` |
 | Stop showing an article (for example at the original author's request) | Set `hidden` to `true` (NFR-PRV-02) |
 
+For an article that is simply not good enough to keep, deleting it on the `/share/` page is quicker (15 §6.4). When the original author asks for removal, use `hidden`: the page file is replaced on Cloudflare within minutes of the push, while deleting on the page only hides the article until the next deployment (every night, or a manual `deploy-static` run) drops the file.
+
+**Bringing back an article deleted on the page**: Cloudflare dashboard → D1 → `duole-share` → Console. Find the ID, delete its row, then run `deploy-static` by hand:
+
+```sql
+SELECT id, created_at FROM removed ORDER BY created_at DESC;
+DELETE FROM removed WHERE id = '<article ID>';
+```
+
 The file format is defined in `docs/design/share.md` §6.
 
 ### 3.5 Checking the live state
@@ -150,7 +159,7 @@ Expected, in order: `200`; `301 https://duole.vip/blog/`; Cloudflare IPs (`104.2
 | Data | How it is backed up | When |
 |---|---|---|
 | All PostgreSQL tables + the R2 images they reference | `scripts/export-production.ps1` exports a zip | After each batch of new content; before schema changes or data migrations; at least monthly |
-| D1 favourites | Not backed up separately. The data is tiny; losing it means shared articles older than 6 months go offline | — |
+| D1 favourites and deleted articles | Not backed up separately. The data is tiny; losing it means shared articles older than 6 months go offline and deleted ones come back | — |
 | ai-daily files (shared articles, archives, state) | In Git, with full history | Automatic |
 | Code | GitHub | Automatic |
 
@@ -374,3 +383,4 @@ The workflow does not retry the whole build, because both causes are handled at 
 | 1.0 | 2026-12-19 | First edition. Merges the "data export" part of the old `docs/DEPLOYMENT.md` and the everyday operations and R2 migration record from `docs/DOMAIN.md` |
 | 1.1 | 2026-12-20 | Rewrote §1.2 on scheduled runs from GitHub's run history; filled in the incident log §9.3 |
 | 1.2 | 2026-12-28 | Found and fixed the intermittent static build failures: added §9.4, updated §8 and §9.3 |
+| 1.3 | 2026-12-29 | §3.4 covers deleting on the page and bringing an article back |

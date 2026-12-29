@@ -4,7 +4,7 @@
 |---|---|
 | System | DuoLe AI Blog (including ai-daily) |
 | Document ID | DUOLE-DOC-13 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-20 |
 | Chinese original | [../zh/13-project-summary.md](../zh/13-project-summary.md) |
 
@@ -42,12 +42,12 @@ Per 02 and 09:
 
 | Kind | Count | Implemented | Partly | Not implemented |
 |---|---|---|---|---|
-| Functional | 82 | 77 | 1 (FR-DLY-01: arrival before 08:30) | 4 (FR-BLOG-17 RSS and sitemap, FR-BLOG-18 AI Q&A, FR-PIP-15 X crawler, FR-OPS-09 removing Vercel Blob) |
+| Functional | 83 | 78 | 1 (FR-DLY-01: arrival before 08:30) | 4 (FR-BLOG-17 RSS and sitemap, FR-BLOG-18 AI Q&A, FR-PIP-15 X crawler, FR-OPS-09 removing Vercel Blob) |
 | Non-functional | 34 | 30 | 2 (NFR-ACC-02 fallback for the admin in mainland China, NFR-AVL-03 a card every day) | 2 (NFR-SEC-10 admin sign-in rate limit, NFR-MNT-04 front-end automated tests) |
 
 NFR-ACC-01 is implemented, but its speed in mainland China has not been measured.
 
-Test coverage: of the 124 requirements in 02 (constraints included), 109 have test cases; the other 15 each have a reason in 09.
+Test coverage: of the 125 requirements in 02 (constraints included), 110 have test cases; the other 15 each have a reason in 09.
 
 ## 4. Schedule
 
@@ -235,3 +235,4 @@ The main shortcomings are three: the digest's timeliness suffers from GitHub's s
 |---|---|---|
 | 1.0 | 2026-12-20 | First edition |
 | 1.1 | 2026-12-28 | Open item 12: cause found and fixed |
+| 1.2 | 2026-12-29 | §3 now counts deleting shared articles, added after closure |
